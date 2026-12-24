@@ -504,14 +504,14 @@ def main():
             raise StopSeries("No READY within timeout; no more motion commands")
 
         try:
-            emit(f"SGbench auto 1.0.5-R2 / firmware 1.0.5 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
+            emit(f"SGbench auto 1.0.6-R2 / firmware 1.0.6 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
             port.open()
             time.sleep(2)
             port.reset_input_buffer()
             # Read-only handshake, no motion if wrong firmware.
             reply = command("help")
-            if not any("SGbench 1.0.5" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
-                raise StopSeries("Wrong firmware; flash 1.0.5 audit build")
+            if not any("SGbench 1.0.6" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
+                raise StopSeries("Wrong firmware; flash 1.0.6 audit build")
             for cmd in ("current 300", "ramp 200", "confirm 1"):
                 if "Setting changed. Repeat check." not in command(cmd):
                     raise StopSeries("Setting rejected")

@@ -24,7 +24,7 @@ void help() {
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
     Serial.println("Dry bench only. No auto-home. Use LF. Send ONE line, then wait for READY.");
     Serial.println("check  |  free <signed_steps> <pps> <threshold>  |  seek <same format>");
-    Serial.println("cal105 | supervised with scripts/cal105.sh only");
+    Serial.println("cal106 | supervised with scripts/cal106.sh only");
     Serial.println("probe <signed_steps> <800|1200|1600> <threshold> | supervised auto script only; check before each probe");
     Serial.println("settings | current <200..300, step 25> | ramp <100|200|300|400> | confirm <1|2>");
     Serial.println("Free <=800 pulses, seek <=240 pulses. Seek requires clean free with identical direction/pps/threshold/settings.");
@@ -63,7 +63,7 @@ void autocal(bool full){
     Calibration cal;
     cal.full=full;
     hw->halt();
-    for(unsigned i=0;i<55;i++){
+    for(unsigned i=0;i<39;i++){
         const auto move=cal.next();
         bool resume=i && cal.active().hold;
         const char *phase= !i?"INIT":cal.validate?"VALID":"TRAIN";
@@ -103,8 +103,8 @@ void autocal(bool full){
     Serial.println("READY");
 }
 void execute() {
-    if(!invalid && (!strcmp(line,"cal105") || !strcmp(line,"quick105")) && bench.checked && !Serial.available()){
-        autocal(!strcmp(line,"cal105"));
+    if(!invalid && (!strcmp(line,"cal106") || !strcmp(line,"quick106")) && bench.checked && !Serial.available()){
+        autocal(!strcmp(line,"cal106"));
         return;
     }
     const auto *hw = reef_stepper_hal();

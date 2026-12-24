@@ -2,6 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for exe in "$HOME/.venvs/platformio/Scripts/python.exe" "$HOME/.platformio/penv/Scripts/python.exe"; do
-    if [[ -f "$exe" ]]; then exec "$exe" scripts/cal105.py "$@"; fi
+    if [[ -f "$exe" ]]; then exec "$exe" scripts/cal106.py "$@"; fi
 done
-exec python scripts/cal105.py "$@"
+exec python scripts/cal106.py "$@"

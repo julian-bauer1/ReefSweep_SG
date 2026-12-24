@@ -4,11 +4,12 @@ PASS: low-margin baseline denied, transient dips, spaced two-sample confirmation
 PASS: CLI, timing, interlocks, settings, one-shot search, input abort, driver errors
 PASS: extended probe both directions, one-shot interlock, 360 degree hard limit
 PASS: terminal reply recorded without misclassifying hard cutoff
-PASS 3058 synthetic starts; all 6 winners; bounded repeat; early block, weak gap, validation drift, cutoff
+PASS: latch invoked only on terminal contact
+PASS 3058 synthetic starts; all 4 winners; bounded repeat; early block, weak gap, validation drift, cutoff
 Valid IFCNT=174 frame 05ff02000000ae00
 PASS: 256 frames, 16384 single-bit errors, timeout
 ..................
 ----------------------------------------------------------------------
-Ran 18 tests in 0.223s
+Ran 18 tests in 0.303s
 
 OK

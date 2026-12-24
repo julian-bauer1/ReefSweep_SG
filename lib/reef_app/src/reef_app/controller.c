@@ -56,7 +56,11 @@ ReefStop reef_measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m, u
 
         uint16_t sg = 0;
         bool received = hw->read_sg(&sg);
-        uint16_t last = hw->pulses();
+        /* Cal mode: prevent an ISR rising edge between the terminal count
+           and halt. Keep cap, time limit and UART fault precedence. */
+        const bool latch = b->freeze_step && received && first>=gate &&
+            b->confirmations==1 && sg<=2U*m->threshold && !(sg&1U);
+        uint16_t last = latch ? b->freeze_step() : hw->pulses();
         uint32_t elapsed = hw->time_us() - start;
         if (hw->abort_pending()) return REEF_ABORT;
         if (hw->timed_out() || elapsed >= b->plan.timeout_us) return REEF_TIME_LIMIT;

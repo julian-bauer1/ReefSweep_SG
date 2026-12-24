@@ -15,9 +15,9 @@ Found 41 compatible libraries
 Scanning dependencies...
 Dependency Graph
 |-- TMCStepper @ 0.7.3
-|-- ReefApp @ 1.0.5
-|-- ReefHAL @ 1.0.5
-|-- ReefCore @ 1.0.5
+|-- ReefApp @ 1.0.6
+|-- ReefHAL @ 1.0.6
+|-- ReefCore @ 1.0.6
 |-- EspSoftwareSerial @ 8.0.1
 |-- SPI @ 1.0
 Building in release mode
@@ -26,55 +26,55 @@ Compiling .pio/build/d1_mini_stepper/src/platform/stepper_tmc2209.cpp.o
 Generating LD script .pio/build/d1_mini_stepper/ld/local.eagle.app.v6.common.ld
 Compiling .pio/build/d1_mini_stepper/lib63d/SPI/SPI.cpp.o
 Compiling .pio/build/d1_mini_stepper/libbd8/SoftwareSerial/SoftwareSerial.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/CHOPCONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/COOLCONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/DRVCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/CHOPCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/COOLCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/DRVCONF.cpp.o
 Archiving .pio/build/d1_mini_stepper/lib63d/libSPI.a
 Indexing .pio/build/d1_mini_stepper/lib63d/libSPI.a
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/DRVCTRL.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/DRVSTATUS.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/DRV_CONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/DRV_STATUS.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/DRVCTRL.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/DRVSTATUS.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/DRV_CONF.cpp.o
 Archiving .pio/build/d1_mini_stepper/libbd8/libSoftwareSerial.a
 Indexing .pio/build/d1_mini_stepper/libbd8/libSoftwareSerial.a
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/ENCMODE.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/GCONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/IHOLD_IRUN.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/PWMCONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/RAMP_STAT.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/SERIAL_SWITCH.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/SGCSCONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/SHORT_CONF.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/SMARTEN.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/SW_MODE.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/SW_SPI.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC2130Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC2160Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC2208Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC2209Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC2660Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC5130Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMC5160Stepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/TMCStepper.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/bcm2835_spi.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib334/TMCStepper/source/bcm2835_stream.cpp.o
-Compiling .pio/build/d1_mini_stepper/lib41c/reef_core/reef_core/motion_planner.c.o
-Compiling .pio/build/d1_mini_stepper/libed9/reef_app/reef_app/cli.c.o
-Compiling .pio/build/d1_mini_stepper/libed9/reef_app/reef_app/controller.c.o
-Archiving .pio/build/d1_mini_stepper/lib41c/libreef_core.a
-Indexing .pio/build/d1_mini_stepper/lib41c/libreef_core.a
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/DRV_STATUS.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/ENCMODE.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/GCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/IHOLD_IRUN.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/PWMCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/RAMP_STAT.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/SERIAL_SWITCH.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/SGCSCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/SHORT_CONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/SMARTEN.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/SW_MODE.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/SW_SPI.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC2130Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC2160Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC2208Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC2209Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC2660Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC5130Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMC5160Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/TMCStepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/bcm2835_spi.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib436/TMCStepper/source/bcm2835_stream.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib68e/reef_core/reef_core/motion_planner.c.o
+Archiving .pio/build/d1_mini_stepper/lib68e/libreef_core.a
+Indexing .pio/build/d1_mini_stepper/lib68e/libreef_core.a
+Compiling .pio/build/d1_mini_stepper/lib76f/reef_app/reef_app/cli.c.o
+Compiling .pio/build/d1_mini_stepper/lib76f/reef_app/reef_app/controller.c.o
 Archiving .pio/build/d1_mini_stepper/libFrameworkArduinoVariant.a
 Indexing .pio/build/d1_mini_stepper/libFrameworkArduinoVariant.a
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Crypto.cpp.o
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Esp-frag.cpp.o
-Archiving .pio/build/d1_mini_stepper/libed9/libreef_app.a
-Indexing .pio/build/d1_mini_stepper/libed9/libreef_app.a
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Esp-version.cpp.o
+Archiving .pio/build/d1_mini_stepper/lib76f/libreef_app.a
+Indexing .pio/build/d1_mini_stepper/lib76f/libreef_app.a
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Esp.cpp.o
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/FS.cpp.o
+Archiving .pio/build/d1_mini_stepper/lib436/libTMCStepper.a
+Indexing .pio/build/d1_mini_stepper/lib436/libTMCStepper.a
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/FSnoop.cpp.o
-Archiving .pio/build/d1_mini_stepper/lib334/libTMCStepper.a
-Indexing .pio/build/d1_mini_stepper/lib334/libTMCStepper.a
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/FunctionalInterrupt.cpp.o
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/HardwareSerial.cpp.o
 Compiling .pio/build/d1_mini_stepper/FrameworkArduino/IPAddress.cpp.o
@@ -158,17 +158,17 @@ Linking .pio/build/d1_mini_stepper/firmware.elf
 Retrieving maximum program size .pio/build/d1_mini_stepper/firmware.elf
 Checking size .pio/build/d1_mini_stepper/firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
-RAM:   [======    ]  55.8% (used 45700 bytes from 81920 bytes)
-Flash: [===       ]  27.5% (used 286767 bytes from 1044464 bytes)
+RAM:   [======    ]  55.8% (used 45708 bytes from 81920 bytes)
+Flash: [===       ]  27.5% (used 286931 bytes from 1044464 bytes)
 Building .pio/build/d1_mini_stepper/firmware.bin
 ./pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:54: SyntaxWarning: invalid escape sequence '\s'
   words = re.split('\s+', line)
 ./pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:73: SyntaxWarning: invalid escape sequence '\s'
   words = re.split('\s+', line)
 Creating BIN file ".pio/build/d1_mini_stepper/firmware.bin" using "./pio_core/packages/framework-arduinoespressif8266/bootloaders/eboot/eboot.elf" and ".pio/build/d1_mini_stepper/firmware.elf"
-========================= [SUCCESS] Took 20.29 seconds =========================
+========================= [SUCCESS] Took 24.05 seconds =========================
 
 Environment      Status    Duration
 ---------------  --------  ------------
-d1_mini_stepper  SUCCESS   00:00:20.285
-========================= 1 succeeded in 00:00:20.285 =========================
+d1_mini_stepper  SUCCESS   00:00:24.046
+========================= 1 succeeded in 00:00:24.046 =========================

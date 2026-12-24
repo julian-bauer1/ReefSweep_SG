@@ -1,53 +1,15 @@
-sgbench_auto_20261224_075313.txt
-1452 min=46 p05=46 end=0 OK
+Reassembled quick test from 1.0.5 085007: INIT 0, TRAIN 15..20, VALID 39..44. No additional physical test.
+1692 min=18 p05=18 end=4 OK
+2920 min=32 p05=32 end=18 OK
+2922 min=30 p05=30 end=0 OK
+2919 min=32 p05=32 end=18 OK
+2921 min=30 p05=30 end=0 OK
+2920 min=32 p05=32 end=18 OK
+2921 min=30 p05=30 end=0 OK
+2930 min=32 p05=32 end=18 OK
+2909 min=30 p05=30 end=14 OK
+2909 min=32 p05=32 end=18 OK
+2929 min=30 p05=30 end=0 OK
+2931 min=32 p05=32 end=18 OK
+2930 min=30 p05=30 end=0 OK
 
-sgbench_auto_20261224_075355.txt
-1536 min=46 p05=46 end=0 OK
-2908 min=18 p05=18 end=10 OK
-
-sgbench_auto_20261224_075422.txt
-1497 min=46 p05=46 end=0 OK
-2907 min=18 p05=18 end=10 OK
-
-sgbench_auto_20261224_075451.txt
-1564 min=46 p05=46 end=0 OK
-2922 min=18 p05=18 end=10 OK
-2963 min=16 p05=18 end=6 OK
-2887 min=18 p05=18 end=10 OK
-
-sgbench_auto_20261224_080132.txt
-1507 min=46 p05=46 end=0 OK
-2929 min=18 p05=18 end=10 OK
-2963 min=18 p05=18 end=4 OK
-2880 min=18 p05=18 end=10 OK
-2943 min=16 p05=18 end=4 OK
-2881 min=18 p05=18 end=10 OK
-
-97 legacy probe outcomes Counter({(800, 'SG_LOW'): 32, (1600, 'SG_LOW'): 20, (1600, 'SG_ZERO'): 20, (800, 'SG_ZERO'): 9, (1200, 'PULSE_LIMIT'): 7, (1600, 'PULSE_LIMIT'): 5, (800, 'PULSE_LIMIT'): 4})
-cal104_20261224_082620(2).txt
-1301 min=18 p05=18 end=2 OK
-2899 min=18 p05=18 end=10 OK
-2947 min=16 p05=16 end=6 OK
-2882 min=18 p05=18 end=10 OK
-2944 min=16 p05=16 end=4 OK
-2884 min=18 p05=18 end=10 OK
-2948 min=16 p05=16 end=4 OK
-2900 min=18 p05=18 end=10 OK
-2914 min=16 p05=18 end=6 OK
-2913 min=16 p05=18 end=10 OK
-
-Legacy abort (no replay of missing samples): STOP FAIL VALIDATION_LOAD
-cal104_20261224_082728(2).txt
-546 min=16 p05=16 end=2 OK
-
-Legacy abort (no replay of missing samples): STOP FAIL drive=1 reason=PULSE_LIMIT pulses=3200
-cal104_20261224_082756(2).txt
-575 min=16 p05=16 end=0 OK
-
-Legacy abort (no replay of missing samples): STOP FAIL drive=1 reason=PULSE_LIMIT pulses=3200
-cal104_20261224_082817(1).txt
-
-Legacy abort (no replay of missing samples): STOP FAIL drive=0 reason=SG_ZERO pulses=1476
-cal104_20261224_082842(2).txt
-
-Legacy abort (no replay of missing samples): STOP Check failed

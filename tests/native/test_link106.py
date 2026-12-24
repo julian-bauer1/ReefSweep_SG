@@ -1,12 +1,12 @@
 import io,pathlib,sys,unittest
 from contextlib import redirect_stdout
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[2]/"scripts"))
-import cal105
+import cal106
 
 class SerialStub:
     def __init__(self,length,fault):
         self.sent=[]
-        self.rows=["SGbench 1.0.5 | D1 mini","READY","UART OK. Outputs disabled.","READY"]
+        self.rows=["SGbench 1.0.6 | D1 mini","READY","UART OK. Outputs disabled.","READY"]
         for i in range(length):
             phase="INIT" if not i else "TRAIN" if i<length-6 else "VALID"
             delta=3200 if i%2 else -3200
@@ -25,10 +25,10 @@ class SerialStub:
 
 class Link(unittest.TestCase):
     def test_ack(self):
-        for length in (13,15,43,55):
+        for length in (13,15,31,39):
             port=SerialStub(length,"")
             with redirect_stdout(io.StringIO()):
-                result=cal105.series(port,io.StringIO(),io.StringIO(),length<16)
+                result=cal106.series(port,io.StringIO(),io.StringIO(),length<16)
             self.assertEqual(result["sg_pos"],7)
             self.assertEqual(port.sent[3:],[f"ACK {i}\n".encode() for i in range(length-1)])
     def test_abort(self):
@@ -36,6 +36,6 @@ class Link(unittest.TestCase):
             port=SerialStub(13,fault)
             csv=io.StringIO()
             with redirect_stdout(io.StringIO()),self.assertRaises(ValueError):
-                cal105.series(port,io.StringIO(),csv,True)
+                cal106.series(port,io.StringIO(),csv,True)
             self.assertEqual(len(port.sent),4)
             self.assertEqual(len(csv.getvalue().splitlines()),3)

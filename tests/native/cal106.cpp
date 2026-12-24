@@ -35,28 +35,28 @@ int main(int argc,char**){
         assert(!sim(c,start));
         for(unsigned j=1;j<=12;j++){
             assert(c.pos()==bool(j%2));
-            assert(!sim(c,j%2?2890:2960,j%2?18:16,j%2?10:4));
+            assert(!sim(c,j%2?2890:2960,j%2?32:30,j%2?18:0));
         }
-        assert(c.done && c.best.s[0].t==5 && c.best.s[1].t==7);
+        assert(c.done && c.best.s[0].t==7 && c.best.s[1].t==12);
     }
-    for(unsigned mode=0;mode<6;mode++){
+    for(unsigned mode=0;mode<4;mode++){
         Calibration c;c.full=true;
         while(!c.done){
-            assert(c.run<55);
-            unsigned block=(c.active().speed-800)/200+!c.active().hold;
+            assert(c.run<39);
+            unsigned block=(c.active().speed-1200)/200+!c.active().hold;
             unsigned steps=2910;
             if(!c.validate && c.inBlock==0 && c.run)steps+=90;
             assert(!sim(c,steps,block==mode?46:32,8));
         }
-        assert(c.run==55 && c.best.speed==800+400*(mode/2) && c.best.hold==!(mode%2));
+        assert(c.run==39 && c.best.speed==1200+400*(mode/2) && c.best.hold==!(mode%2));
     }
     Calibration a;assert(!sim(a,900));assert(sim(a,1100));
     Calibration d;assert(!sim(d,60));
-    for(int i=1;i<=5;i++)assert(!sim(d,2900,16,10));
-    assert(sim(d,2900,16,10));
+    for(int i=1;i<=5;i++)assert(!sim(d,2900,24,18));
+    assert(sim(d,2900,24,18));
     Calibration e;assert(!sim(e,1500));
-    for(int i=1;i<=6;i++)assert(!sim(e,2900,18,8));
+    for(int i=1;i<=6;i++)assert(!sim(e,2900,32,8));
     assert(sim(e,2800));
     Calibration f; assert(f.record(b,REEF_PULSE_LIMIT));
-    puts("PASS 3058 synthetic starts; all 6 winners; bounded repeat; early block, weak gap, validation drift, cutoff");
+    puts("PASS 3058 synthetic starts; all 4 winners; bounded repeat; early block, weak gap, validation drift, cutoff");
 }

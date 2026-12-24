@@ -21,7 +21,7 @@ struct Calibration {
     };
     struct Profile {
         Side s[2];
-        unsigned speed=800,score=0;
+        unsigned speed=1200,score=0;
         bool hold=true;
     } trial,best;
     unsigned run=0,block=0,inBlock=0,minimum=0,p05=0,last=0;
@@ -32,7 +32,7 @@ struct Calibration {
     const Profile &active()const{return validate?best:trial;}
     ReefMove next()const{
         auto &p=active();
-        unsigned speed=p.speed;
+        unsigned speed=run?p.speed:800;
         auto &s=p.s[pos()];
         unsigned t=validate?s.t:(speed==800?(pos()?7:5):speed==1200?10:15);
         unsigned cap=3200;
@@ -101,12 +101,12 @@ struct Calibration {
         note=trial.score?"PROFILE_OK":"LOW_MARGIN";
         if(trial.score>best.score) best=trial;
         inBlock=0;
-        if(++block==(full?6U:1U)){
+        if(++block==(full?4U:1U)){
             if(!best.score)return "NO_PROFILE";
             validate=true;
         }else{
             trial=Profile{};
-            trial.speed=800+400*(block/2);
+            trial.speed=1200+400*(block/2);
             trial.hold=block%2==0;
         }
         return nullptr;

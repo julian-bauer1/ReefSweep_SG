@@ -16,6 +16,14 @@ ReefDriverReport report = {0, 0, 0, "boot", 0, false};
 const uint16_t *volatile table = nullptr;
 volatile uint16_t sent = 0, cap = 0;
 volatile bool holding=false;
+volatile bool inhibit=false;
+uint16_t freeze_step(){
+    const uint32_t state=xt_rsil(15);
+    inhibit=true;
+    const uint16_t count=sent;
+    xt_wsr_ps(state);
+    return count;
+}
 volatile bool running = false, high = false, expired = false;
 volatile uint32_t started = 0, budget = 0;
 
@@ -42,6 +50,8 @@ void IRAM_ATTR pulse_isr() {
         } else {
             timer1_write(table[sent - 1U]);
         }
+    } else if (inhibit) {
+        timer1_write(5000); // keep timeout guard, never raise STEP here
     } else if (sent < cap) {
         GPOS = STEP;
         high = true;
@@ -159,6 +169,7 @@ bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t t
     table = ticks;
     sent = 0;
     cap = count;
+    inhibit = false;
     high = expired = false;
     budget = timeout_us * (F_CPU / 1000000UL);
     started = esp_get_cycle_count();
@@ -232,7 +243,9 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop)
     if(driver.CRCerror || uint8_t(after-before)!=2 || resume!=holding) return false;
     if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,resume)) return false;
     b.minimum=UINT16_MAX;
+    b.freeze_step=freeze_step;
     stop=reef_measure(&b,&hal,&m,micros());
+    b.freeze_step=nullptr;
     b.sent=sent;
     if(stop!=REEF_SG_ZERO && stop!=REEF_SG_LOW) return false;
     report.stage="HOLD_WRITE";

@@ -18,6 +18,7 @@ typedef struct {
     bool settled;
 } ReefSample;
 typedef struct {
+    uint16_t (*freeze_step)(void); /* optional atomic edge inhibit + count */
     ReefPlan plan;
     ReefSample samples[REEF_SAMPLE_MAX];
     ReefSample terminal_sample;

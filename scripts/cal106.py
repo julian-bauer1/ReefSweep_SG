@@ -25,14 +25,14 @@ def series(port, log, csv, quick):
             if line=="READY": return lines
             lines.append(line)
         raise ValueError("No READY")
-    if not any("SGbench 1.0.5 |" in s for s in query("help")):
-        raise ValueError("Expected 1.0.5")
+    if not any("SGbench 1.0.6 |" in s for s in query("help")):
+        raise ValueError("Expected 1.0.6")
     if "UART OK. Outputs disabled." not in query("check"):
         raise ValueError("Check failed")
     csv.write("run;phase;delta;pps;hold;t;stop;us;first;last;sg;settled\n")
-    send("quick105" if quick else "cal105")
+    send("quick106" if quick else "cal106")
     validation=0
-    for run in range(15 if quick else 55):
+    for run in range(15 if quick else 39):
         line=read(9)
         if not line.startswith(f"RUN {run} "):raise ValueError("Unexpected status")
         fields=dict(re.findall(r"(\w+)=([\w-]+)",line))
@@ -66,10 +66,10 @@ def series(port, log, csv, quick):
         validation+=fields["phase"]=="VALID"
         result=read()
         if result.startswith("BENCH_CANDIDATE "):
-            if validation!=6 or run<(12 if quick else 42) or read()!="READY":
+            if validation!=6 or run<(12 if quick else 30) or read()!="READY":
                 raise ValueError("Incomplete validation")
             return {k:int(x) for k,x in re.findall(r"(\w+)=(\d+)",result)}
-        if result!=f"NEXT {run}" or run==(14 if quick else 54):raise ValueError(result)
+        if result!=f"NEXT {run}" or run==(14 if quick else 38):raise ValueError(result)
         send(f"ACK {run}")
 
 def main():
@@ -79,9 +79,8 @@ def main():
     parser.add_argument("--quick",action="store_true")
     args=parser.parse_args()
     print("Nur trockener beaufsichtigter Prüfstand. Erste Richtung Minus.")
-    print("Maximal",15 if args.quick else 55,"Fahrten. Bei Knacken oder Druck sofort Versorgung trennen.")
-    if input("Freigabe mit START: ").strip()!="START": return 2
-    path=pathlib.Path("logs")/datetime.datetime.now().strftime("cal105_%Y%m%d_%H%M%S.txt")
+    print("Maximal",15 if args.quick else 39,"Fahrten. Bei Knacken oder Druck sofort Versorgung trennen.")
+    path=pathlib.Path("logs")/datetime.datetime.now().strftime("cal106_%Y%m%d_%H%M%S.txt")
     path.parent.mkdir(exist_ok=True)
     print(path)
     with path.open("x") as log,path.with_suffix(".csv").open("x") as csv:
@@ -93,7 +92,7 @@ def main():
             time.sleep(2)
             port.reset_input_buffer()
             profile=series(port,log,csv,args.quick)
-            profile.update(firmware="1.0.5",quick=args.quick,current_ma=300,microsteps=16,
+            profile.update(firmware="1.0.6",quick=args.quick,current_ma=300,microsteps=16,
                            status="BENCH_CANDIDATE",pulses_per_turn=3200)
             with path.with_suffix(".json").open("x") as dest:json.dump(profile,dest,indent=2)
         except (KeyboardInterrupt,ValueError,OSError,KeyError) as exc:

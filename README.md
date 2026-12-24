@@ -1,4 +1,4 @@
-# ReefSweep MINI · SGbench 1.0.5
+# ReefSweep MINI · SGbench 1.0.6
 
 Beaufsichtigter trockener Prüfstand ohne Pumpe. Entwicklungsstand, kein autonomes
 Homing im Aquarium. Wemos D1 mini, TMC2209 Adresse 0, R110, D5 STEP, D6 DIR,
@@ -20,15 +20,15 @@ Nocke stromlos frei zwischen den Anschlägen platzieren. Kein Winkel einzugeben.
 Mechanik sichern, Hände weg, unabhängige Abschaltung in Reichweite, USB zum
 Protokollieren, TMC wieder mit 12 V versorgen. Keine zweite serielle Anwendung.
 
-    bash scripts/cal105.sh --port COM5 --quick
+    bash scripts/cal106.sh --port COM5 --quick
 
-START autorisiert 13 bis 15 Fahrten bei 800 pps. Nur bei BENCH_CANDIDATE und
+Der Befehl startet ohne START-Rückfrage 13 bis 15 Fahrten (Suche 800, danach 1200 pps mit Haltestrom). Nur bei BENCH_CANDIDATE und
 plausiblen sichtbaren Kontakten anschließend stromlos wieder frei platzieren
 und für den Vergleich nach Einschalten folgenden Befehl ausführen.
 
-    bash scripts/cal105.sh --port COM5
+    bash scripts/cal106.sh --port COM5
 
-START autorisiert 43 bis 55 Fahrten. Erster Lauf in Richtung Minus. Bei anhaltendem
+Der Befehl startet direkt 31 bis 39 Fahrten. Erster Lauf in Richtung Minus. Bei anhaltendem
 Druck, Knacken oder unerwartetem Verhalten sofort Motorversorgung trennen.
 Strg+C versucht einen Abbruch, keine garantierte Notabschaltung. Bei Fehler nicht
 blind neu starten. Den gesamten Ordner logs mit Sichtbeobachtungen sichern.
@@ -42,14 +42,14 @@ Kontakt verfehlt, kann der Antrieb bis zum Pulslimit weiterdrücken. Maximal 320
 Pulse pro Suchfahrt. Die 300°-Untergrenze ab der ersten Querfahrt ist eine grobe
 Plausibilitätsgrenze der MINI-Mechanik. Ein SG-Ereignis ist kein Positionsnachweis.
 
-Volltest: je 3 Paare bei 800, 1200, 1600 pps, jeweils mit und ohne gehaltene Pause.
+Volltest: je 3 Paare bei 1200, 1600 pps, jeweils mit und ohne gehaltene Pause.
 hold=1 bedeutet Start aus aktiver Haltephase, hold=0 aus deaktiviertem Zustand.
 Nach einem SG-Ereignis immer zunächst kurze Absenkung auf Stromstufe 3 und Prüfung
 nach 160 ms. Für die Pause ohne Halten wird danach ENN abgeschaltet. Mit Halten
 begrenzt Timer1 die Zeit auf ca. 3 s. PC quittiert jeden Lauf automatisch.
 300 mA Soll, Stromstufe 8 während der Fahrt. Keine Strommessung.
 
-Anfangsschwellen bei 800 pps positiv 7, negativ 5, bei 1200 pps 10 und bei
+Anfangsschwellen bei der ersten Suche 800 pps negativ 5, bei 1200 pps 10 und bei
 1600 pps 15. Sofortiger Stopp im Messbereich bei SG_RESULT <= 2 × SGTHRS.
 Für die statistische Auswertung bleiben die letzten 96 Pulse vor dem Ereignis
 außen vor. Getrennte SG-Stichproben mit mindestens einem Vollschritt Abstand
@@ -69,7 +69,7 @@ Grenzen experimentell. Die Auslösewerte sind durch die Suchschwelle beeinflusst
 
 ## Ergebnisse
 
-logs/cal105_*.txt enthält die UART-Zähler je Fahrt (timeout, bad, zero = gültige
+logs/cal106_*.txt enthält die UART-Zähler je Fahrt (timeout, bad, zero = gültige
 CRC 00), Treiberstatus und ggf. CUTOFF als reine Diagnose. CSV enthält Messreihen
 auch bei fehlender SG-Auslösung, sofern die USB-Übertragung erhalten bleibt.
 FAIL benennt den Abbruchgrund. BENCH_CANDIDATE erzeugt JSON auf dem PC mit
@@ -79,12 +79,11 @@ Die älteren auto-stallguard-Skripte sind nur für alte Diagnoseprofile.
 
 ## Nachprüfung
 
-bash scripts/qa105.sh (gcc, g++, Python 3). Mit alten Logs anschließend
-python3 scripts/replay105.py /pfad/zum/logordner
-QA/replay.txt enthält 15 vollständige Einzelmessungen aus fünf älteren Serien und
-12 aus 1.0.4. Die 97 alten probe-Ausgänge enthalten die ersten 15 bereits.
-Alte Anfahrt, Geschwindigkeiten und Schwellen stammen aus den jeweiligen Logs.
-Das Replay beurteilt vorhandene Messwerte, simuliert keine neue Motordynamik.
-Es enthält keine vollständige 1.0.5-Serie und keine erfundenen Daten für Fehlfahrten.
-QA/native-tests.txt enthält zusätzlich synthetische Tests des Auswahlverfahrens,
-der CRC-Prüfung, der Fahrgrenzen und des seriellen Dialogs.
+bash scripts/qa106.sh (gcc, g++, Python 3).
+python3 scripts/replay106.py /pfad/zu/cal105_20261224_085007.txt
+QA/replay.txt enthält die zusammengesetzte 1200-pps-Teilserie des Leerlaufs,
+kein neuer Motorlauf. UART-Bibliothek unverändert. Timer-Sperre für neue
+STEP-Flanken und Erfassung des Zählerstandes erfolgen im selben kritischen
+Abschnitt. Die Prüfung STEP_AFTER_DECISION bleibt aktiv. Physische Prüfung
+der Sperre und des Lastverhaltens steht aus. Die alten Diagnoseprofile sind
+unabhängig vom neuen Skript cal106.sh.

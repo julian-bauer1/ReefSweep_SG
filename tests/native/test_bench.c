@@ -55,6 +55,8 @@ static void baseline(const char *line) {
     sg=58;use_contact=false;use_startup=false;
     assert(run(line)==REEF_PULSE_LIMIT && b.allow_seek);
 }
+static unsigned freezes;
+static uint16_t freeze_mock(void){++freezes;return pulses();}
 int main(void) {
     ReefMove m;uint16_t v=0;
     reef_init(&b);
@@ -191,4 +193,8 @@ int main(void) {
     assert(reef_check(&b,&hal)); use_contact=false;
     assert(run("probe -240 1600 15")==REEF_PULSE_LIMIT && !b.decision_step);
     puts("PASS: terminal reply recorded without misclassifying hard cutoff");
+    reef_init(&b); b.freeze_step=freeze_mock; sg=40;use_contact=true; contact_at=192; contact_sg=10;transient_low=false;
+    assert(reef_check(&b,&hal));assert(run("probe 300 1200 10")==REEF_SG_LOW);
+    assert(freezes==1 && b.sent==b.decision_step);
+    puts("PASS: latch invoked only on terminal contact");
 }
