@@ -1,3 +1,12 @@
+# SGbench 1.0.10: Weg messen und Langzeittest
+
+    bash scripts/run110.sh --port COM5
+
+Keine Tastatureingabe. Bremsphasen werden angesagt (--no-load lässt sie weg, --cycles N Runden ohne Last).
+Finger nur seitlich an die Nocke, nie zwischen Nocke und Anschlag. 12 V erreichbar, Strg+C bricht ab.
+
+---
+
 # SGbench 1.0.9: Anschlag-Referenz, ohne Eingaben
 
     bash scripts/run109.sh --port COM5

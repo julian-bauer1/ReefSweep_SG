@@ -275,7 +275,8 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,
 
 // Fixed move WITHOUT any StallGuard stop. SG is only recorded. Used to drive
 // against the mechanical stop: the move ends at its pulse limit, never earlier.
-bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma){
+bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit){
+    hit=false;
     reef_init(&b);
     if(holding || (ma!=200 && ma!=250 && ma!=300)) return false;
     const unsigned scale=ma==200?5:ma==250?7:8;
@@ -298,11 +299,13 @@ bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma){
         const uint16_t last=sent;
         if(running && b.used<REEF_SAMPLE_MAX)
             b.samples[b.used++]={uint32_t(micros()-t0),first,last,sg,first>=b.plan.plateau+REEF_MICROSTEPS};
+        // contact: a CRC-valid SG of 0 after the acceleration ramp
+        if(stopAtZero && running && !sg && first>=b.plan.plateau+REEF_MICROSTEPS){ hit=true; break; }
         yield();
     }
     halt(); // ENN off before anything is printed
     b.sent=sent;
-    return ok && !expired && sent==b.plan.count && healthy();
+    return ok && !expired && (hit || sent==b.plan.count) && healthy();
 }
 
 int reef_phase(){ // electrical position 0..1023, -1 on UART error

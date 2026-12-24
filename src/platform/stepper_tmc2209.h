@@ -14,4 +14,4 @@ const ReefDriverReport &reef_stepper_report();
 bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,bool fixed=false,unsigned guard=0,unsigned ma=300);
 bool reef_holding();
 int reef_phase();
-bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma);
+bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit);
