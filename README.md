@@ -1,37 +1,30 @@
-# ReefSweep MINI V5 · SGbench 1.0.7
+# ReefSweep SGbench 1.0.8 · Vergleich am trockenen Prüfstand
 
-Versuchsfirmware für den bisherigen trockenen Prüfstand mit Nocke und Anschlag. Keine Produktionsfirmware. Nur unter Aufsicht und mit direkt erreichbarer Abschaltung der Motorversorgung. Keine laufende Pumpe. Nicht in die bewegte Mechanik greifen. Motorstecker nur spannungsfrei ändern.
+Nur für den offenen, fest montierten 1.0.7-Prüfstand, D1 mini, TMC2209 R110 und Direktantrieb mit 3200 Impulsen/U, ca. 329° nutzbarem Weg. Keine Pumpe, kein Wasser. Aufsicht und unmittelbar erreichbare Trennung der Motorversorgung. Hände und lose Teile vom Antrieb fernhalten. Keine Last durch Festhalten oder absichtliches Verklemmen. Bei Knacken, anhaltendem Druck, Erwärmung oder falscher Bewegung sofort Motorversorgung trennen. Strg+C fordert Abbruch über USB an, ist kein Not-Aus. USB-Ausfall kann die aktuelle Teilfahrt bis zum Limit zulassen. Keine Motorstecker unter Spannung ändern.
 
 ## Git Bash
 
-In einen eigenen Ordner entpacken und im Ordner mit platformio.ini arbeiten. Seriellen Monitor schließen. D1 mini und Treiber wie bei 1.0.6. D5 STEP, D6 DIR, D7 ENN, D1 RX, D2 TX über 1 kΩ. R110, 300 mA Soll, 16 Mikroschritte, 3200 Impulse je Umdrehung ohne Getriebe.
+Neuer Ordner, Monitor schließen. Im entpackten Ordner mit platformio.ini ausführen.
 
     bash scripts/build-flash.sh --port COM5 --no-monitor
+    bash scripts/test108.sh --port COM5
 
-Vor jedem Start Mechanik freigängig, fest montiert, 12 V angeschlossen. Zum ersten Test Nocke ungefähr mittig, frei in Minusrichtung. Kein Winkel einzugeben. Die Beschleunigungsphase blendet SG aus. Direkt am Anschlag kann bereits Druck entstehen. Der Aufruf startet nach UART-Prüfung ohne START. Nach Boot allein keine Bewegung.
+Plan ohne Portzugriff mit --list ansehen. Mit --phases AC nur die beiden Phasen ohne Bremse fahren, mit --phases BD die beiden mit Bremse. Im Gesamtlauf die Bremse vor C entfernen und vor D wieder anbringen. Ohne geeignete Bremse nur AC testen. Nach Boot keine Bewegung. Firmware nimmt nur das Prüfprotokoll der 1.0.8 an. Alte Skripte und Module sind für Regressionstests enthalten.
 
-    bash scripts/cal107.sh --port COM5 --blocks 0
+Vor dem ersten Start bei getrennter Motorversorgung die Mitte zwischen den Anschlägen markieren. Vor jedem w Nocke ohne Gewalt mittig (±3°) einstellen, Weg frei, Hände weg, 12 V wieder an. USB für den Dialog angeschlossen lassen. Wenn die serielle Verbindung neu startet, Test neu beginnen. Keine Anschlagfahrt aus unbekannter Lage.
 
-Erst wenn BENCH_DONE, dreifacher Kontakt und Mitte optisch plausibel sind, Mittellage markieren. Zum Vergleich vor dem Freigeben des Motors beobachten. Dann einzeln starten und jeweils prüfen.
+## Reihenfolge
 
-    bash scripts/cal107.sh --port COM5 --blocks 2
-    bash scripts/cal107.sh --port COM5 --blocks 10
+A und B fahren frei ab Mitte +72°, zurück zur Mitte, −72°, Mitte. A ohne, B mit einer vor dem Start bei abgeschalteter Motorversorgung montierten, leichten und gleichmäßigen Reibbremse, z.B. einem fest eingespannten Filzstück an einer glatten Scheibe fern der Nocke. Es darf nichts eingezogen werden. Keine starre Blockade. Ein w startet bis zu sieben Fälle automatisch. Vor jeder Phase Lastzustand prüfen. Ein SG-Stopp ist hier eine Lastreaktion. Auch bei COMPLETE auf tatsächliche Bewegung und Rückkehr achten. Sichtkontrolle am Ende der Gruppe oder nach Abbruch.
 
-Jeder Aufruf beginnt mit einer neuen Erstkalibrierung. 0 bis 30 Blöcke erlaubt. Zuerst ohne Last, dann mit reproduzierbarer leichter Prüflast kurz wiederholen. Keine Hand als Last. Bei Rattern, anhaltendem Druck, fehlerhafter Bewegung oder starker Erwärmung Motorversorgung sofort abschalten. Strg+C fordert Abbruch über USB an, keine garantierte Sofortabschaltung. Bei Verbindungsverlust kann die laufende Fahrt bis zum Limit weiterlaufen. Ohne ACK keine nächste Fahrt. Nach Fehler Ursache klären und neu starten.
+C und D prüfen zuerst ohne und dann mit derselben Bremse den Anschlag. Je Fall aus Mitte ca. 164° zur jeweiligen Seite, maximal 1540 Pulse. Nach plausibler SG-Meldung automatisch 533 Pulse lösen und erneut anfahren (max. 613 Pulse), zweimal. Anschließend Motor aus. Nach jedem Fall Anzahl wirklich beobachteter Kontakte 0–3 oder u eingeben. Danach neu zentrieren. Die 3 Treffer sind Versuchsbeobachtungen und ergeben keine Freigabe. Die Software setzt keine Referenz. Bei jeder Positionsangabe handelt es sich um Sollimpulse.
 
-## Ablauf und Grenzen
+Bei 300 mA Soll jeweils 800, 1200, 1600 pps, nur A/B auch 2400 und 3200. Zusätzlich 200 und 250 mA bei 1200 pps. Lösen immer mit 1200 pps. Stromstufen 5, 7, 8 im Treiber, keine gemessenen Ströme. SGTHRS 5/12/16/25/35 in aufsteigender Geschwindigkeitsfolge, beim Lösen 8. Beim Anfahren vor Erreichen des Messfensters wird SG ausgeblendet. Versuchsparameter, keine validierten Schutzschwellen.
 
-* INIT sucht negativ mit 800 pps, maximal 3200 Pulse. TRAIN und VALID fahren bei 1200 pps mit reduziertem Haltestrom zwischen den Fahrten. Drei Durchquerungen pro Richtung zum Lernen und drei pro Richtung zur Kontrolle. Die erste Position ist frei, der zulässige Gesamtweg ist spezifisch für diesen Prüfstand (2800 bis unter 3040 Impulse). Das ist kein universeller Winkelmesser.
-* Auf negativen vollständigen Querfahrten ab 2800 Pulsen wird die Softwaregrenze auf SG ≤ 28 gesetzt, wenn mindestens 50 gewertete Beobachtungen vorliegen und das bisherige Minimum mindestens 36 ist. Sonst bleibt die normale Schwelle. active=1 zeigt die Aktivierung. Diese Hypothese wurde an denselben Messdaten entwickelt und überprüft.
-* TOUCH sucht positiv aus der geschätzten Position, Limit erwarteter Weg plus 80. RELEASE fährt 533 Impulse zurück, dann erneut TOUCH. Drei aufeinanderfolgende Treffer innerhalb ±40 Impulsen (4,5°) sind gefordert. Bei 41 bis 72 Impulsen Abweichung wird die Trefferfolge zurückgesetzt. Maximal sechs Anfahrten insgesamt je Gruppe. Größere Abweichung, fehlender Kontakt, SG-Stopp auf freier Strecke, UART- oder Treiberfehler beenden die Sitzung. Keine automatische Wiederholung bei unbekannter Position.
-* CENTER fährt rechnerisch in die Mitte. SWEEP wiederholt −45°, +60°, −90°, +45°, −60°, +90° gerundet. Nach jeweils 6 bis 12 Zielen pseudozufällig erneute positive Dreifachreferenz und Rückkehr zur Mitte. Sie korrigiert den Bezug, lernt die Schwellen nicht neu. Am Ende Ausgänge aus. Keine Speicherung auf dem ESP.
-* PULSE_LIMIT ist bei fixed=1 das vorgesehene Ende einer Positionsfahrt, bei der Anschlagsuche ein Fehler. pos_est und err sind Impulse, positive err bedeutet spätere Detektion. Während INIT/TRAIN/VALID ist pos_est noch kein gültiger Winkel. Die Toleranz ist eine Prüfgrenze, keine zugesicherte Genauigkeit. SG ist ein Lastsignal. Auch drei Treffer beweisen die Position nicht.
-* logs enthält TXT und CSV, bei Erfolg zusätzlich JSON. Bei Fehler auch unvollständige Logs aufheben und Zeitpunkt sowie Beobachtung notieren. Für den nächsten Vergleich je Lastfall getrennte Ordner verwenden. Alte cal106-Skripte nur für Regressionstests.
+## Fehler und Protokolle
 
-## Integration
+FREE_LOAD oder RELEASE_LOAD bedeutet ein SG-Ereignis auf einer geplanten freien Strecke. EARLY und LATE sind Treffer außerhalb der Prüffenster 1375–1532 bzw. 461–605. MISSED bedeutet Pulsgrenze ohne verwertbaren Treffer. Bei diesen Ergebnissen oder unbestätigten Kontakten n für nächsten Fall oder r für bis zu drei Wiederholungen nach erneuter Einrichtung. s überspringt, q beendet. Kein erneutes Drücken in unbekannter Position. Kommunikationsfehler, Treiberfehler, unplausible Daten und Zeitüberschreitungen stoppen die Serie. Kein blinder 360°-Lauf. Keine Kraftmessung ohne externes Messgerät.
 
-src/reef_cycle.h kapselt Zustandsfolge, Winkelziele, Kontaktprüfung und Wiederholung. src/calibration.h übernimmt das richtungsgetrennte Lernen. next(), fixed() und guard() vor jeder Fahrt auslesen, record() ausschließlich nach geprüftem Hardwareergebnis aufrufen. Bei Fehler Instanz verwerfen und Motor deaktivieren. src/main.cpp ist der blockierende Prüfstand-Adapter mit PC-Quittierung. Für die spätere Produktintegration sind nichtblockierender Ablauf, Fehlerverriegelung, Erprobung unter realer Last und unabhängige Positionskontrolle offen.
+Unter logs entsteht eine ZIP mit serial.txt, samples.csv, summary.csv und vergleich.csv. offset ist bei der ersten Suche die Differenz zu 1460, danach zu 533. Für die Hypothese um 64 Pulse zählen die Wiederanfahrten. vergleich.csv vergleicht pro Richtung, Geschwindigkeit und Strom die niedrigsten freien Werte mit dem höchsten Endwert optisch bestätigter Dreiergruppen. gap ist deren Differenz. Leere Felder bedeuten fehlende Daten. Das ist rein beschreibend, da Abschaltschwellen die Daten begrenzen und die Kontaktposition nicht gemessen wird. Fehlversuche in summary.csv mitbewerten. Der Controller kann eine Blockade im passenden Wegfenster nicht sicher vom Anschlag unterscheiden.
 
-## Prüfung
-
-bash scripts/qa107.sh startet Hosttests mit gcc, g++ und python3. python3 scripts/guard107.py PFAD_ZU_DEN_106_CSV prüft nur die erste Schwellwertunterschreitung der negativen 1200-pps-Querfahrten. QA enthält Protokolle. Timer, Haltestromübergang am Pulsziel und reale Kontaktposition müssen auf Hardware überprüft werden.
+QA enthält Build und Hosttests. scripts/qa108.sh prüft Bewegungsplanung und simulierte Protokolle einschließlich Fehlerinjektion. Kein realer Hardwaretest.

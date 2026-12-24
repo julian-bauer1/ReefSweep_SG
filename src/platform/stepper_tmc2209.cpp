@@ -1,3 +1,4 @@
+#include <reef_uart.h>
 #include <Arduino.h>
 #include <SoftwareSerial.h>
 #include <TMCStepper.h>
@@ -232,20 +233,24 @@ static bool hold_end(bool fixed) {
     return !driver.CRCerror && uint8_t(after-before)==1 && holding;
 }
 
-bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,bool fixed,unsigned guard){
+bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,bool fixed,unsigned guard,unsigned ma){
     stop=REEF_CONFIG_FAULT;
     reef_init(&b);
     b.guard_from=guard;
+    if(ma!=200 && ma!=250 && ma!=300)return false;
+    const unsigned scale=ma==200?5:ma==250?7:8;
+    b.current_ma=ma;
     if(!reef_plan_make(&m,&b.plan,b.ramp_increment) || resume!=holding) return false;
     if(!resume){
-        if(!configure(m.threshold,300) || driver.irun()!=8) return false;
+        if(!configure(m.threshold,ma) || driver.irun()!=scale || driver.CRCerror) return false;
     } else if(!healthy() || !holding) return false;
     uint8_t before=driver.IFCNT();
     if(driver.CRCerror) return false;
     driver.SGTHRS(m.threshold);
-    driver.IHOLD_IRUN(0x808); // 300 mA request, scale 8 at R110
+    driver.IHOLD_IRUN(scale*0x101U);
     uint8_t after=driver.IFCNT();
     if(driver.CRCerror || uint8_t(after-before)!=2 || resume!=holding) return false;
+    if(reefStats.timeouts || reefStats.bad)return false;
     if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,resume,fixed)) return false;
     b.minimum=UINT16_MAX;
     b.freeze_step=freeze_step;
