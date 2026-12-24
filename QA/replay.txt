@@ -1,0 +1,16 @@
+-1733 1600 15 46 0
+-489 800 5 18 0
+-489 1600 15 Incomplete profile
+-622 800 5 18 0
+-489 1600 15 Incomplete profile
+-756 800 5 18 4
+-489 800 5 18 4
+-622 800 5 18 0
+-489 1600 15 Incomplete profile
+3129 1600 15 46 26
+489 800 5 No SG event: {'stop': 'PULSE_LIMIT', 'completed'
+489 1600 15 Incomplete profile
+622 800 5 18 8
+756 800 5 18 10
+489 800 5 18 10
+622 800 5 18 10

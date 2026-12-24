@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Supervised dry-bench series; bounded recovery, absolute position is NOT measured."""
-import argparse
+import argparse, csv, json, statistics
 import datetime
 import pathlib
 import re
@@ -292,6 +292,119 @@ def run_adaptive(command, emit, span, start, tolerance, direction=1,
         summary()
 
 
+def require(condition, reason):
+    if not condition:
+        raise StopSeries(reason)
+
+
+def assess(lines, sign, speed, threshold, lo, hi, legacy=False):
+    result, samples, sent, limit = parse_move(lines)
+    def field(name):
+        values = re.findall(r"\b" + name + r"=(-?\d+)\b", "\n".join(lines))
+        require(len(values)==1, "Missing/duplicate "+name)
+        return int(values[0])
+
+    require(result.get("stop") in ("SG_LOW","SG_ZERO"), "No SG event: "+str(result))
+    require(limit==hi and lo<=sent<hi, f"Unexpected travel: {sent} outside [{lo},{hi})")
+    require(field("start_DIR")==int(sign>0) and field("current_ma")==300
+            and field("ramp")==200 and field("confirm")==1 and field("threshold")==threshold
+            and field("extra_after_decision")==0 and field("decision_step")==sent
+            and any(s.endswith("GSTAT=0x00") for s in lines if s.startswith("stage=OK ")),
+            "Direction, reset, settings or timing inconsistent")
+    if not legacy:
+        require(field("motion_delta")==sign*hi and field("pps")==speed
+                and field("samples")==len(samples), "Motion echo or sample count mismatch")
+    gate=field("gate")
+    require(gate==16*((speed-400)//200+1), "Wrong acceleration gate")
+    prev=clock=0
+    free=[]
+    independent=[]
+    next_step=gate
+    for us,first,last,sg,phase in samples:
+        require(clock<us and prev<=first<=last and sg<=510 and sg%2==0
+                and (phase=="RUN")== (first>=gate), "Invalid telemetry")
+        prev,clock=last,us
+        if phase=="RUN" and last<=lo-pulses(5):
+            free.append(sg)
+            if first>=next_step:
+                independent.append(sg)
+                next_step=last+16
+    require(len(independent)>=8 and samples[-1][4]=="RUN" and prev==sent,"Incomplete profile")
+    end=samples[-1][3]
+    require(end<=2*threshold and (end==0)==(result["stop"]=="SG_ZERO"),
+            "Missing terminal event")
+    require(all(s[3]>2*threshold for s in samples[:-1] if s[4]=="RUN"),"Earlier low sample")
+    ordered=sorted(independent)
+    return dict(steps=sent, deg=round(sent/STEPS_PER_DEG,2), minimum=min(free),
+                p05=ordered[len(ordered)//20], median=statistics.median(ordered),
+                p95=ordered[19*len(ordered)//20], maximum=max(free), event=end,
+                drop=statistics.median(ordered)-end, n=len(ordered))
+
+
+def learn(rows):
+    floor=min(r["minimum"] for r in rows)
+    event=max(r["event"] for r in rows)
+    # First crossing is censored by the acquisition threshold.
+    # Choose the even midpoint, then validate on fresh passes.
+    return dict(sgthrs=(floor+event)//4, gap=floor-event, floor=floor, event_max=event)
+
+
+def calibrate(command, emit, args, path):
+    sign=1 if args.direction=="+" else -1
+    speeds=[args.speed] if args.speed else [800,1200,1600]
+    span=args.span_deg
+    tol=args.cross_tolerance_deg
+    history=[]
+    candidates=[]
+    with path.with_suffix(".samples.csv").open("x",newline="") as fp:
+        out=csv.writer(fp,delimiter=";")
+        out.writerow("run phase dir pps sgthrs stop us first last sg state".split())
+        def drive(phase, speed, t, distance, margin):
+            nonlocal sign
+            lo,hi=pulses(distance-margin),pulses(distance+margin)
+            emit(f"{phase} DIR={sign:+d} pps={speed} SGTHRS={t}")
+            command("check",require_ok=True)
+            lines=command(f"probe {sign*hi} {speed} {t}")
+            res,data,_,_=parse_move(lines)
+            for s in data:
+                out.writerow([len(history)+1,phase,sign,speed,t,res.get("stop"),*s])
+            fp.flush()
+            r=assess(lines,sign,speed,t,lo,hi)
+            r.update(direction=sign,pps=speed,phase=phase,threshold=t)
+            emit("MEASURE "+json.dumps(r))
+            sign=-sign
+            history.append(r)
+            return r
+
+        drive("INIT",1600,15,args.start_deg,15)
+        for speed in speeds:
+            runs={1:[],-1:[]}
+            for _ in range(2*args.repeats):
+                group=runs[sign]
+                group.append(drive("TRAIN",speed,THRESHOLD[speed],span,tol))
+            fit={d:learn(group) for d,group in runs.items()}
+            emit("FIT "+json.dumps(fit))
+            all_deg=[r["deg"] for group in runs.values() for r in group]
+            require(max(all_deg)-min(all_deg)<=6,"Travel scatter >6 deg")
+            if min(v["gap"] for v in fit.values())<8:
+                emit("No separation at this speed")
+                continue
+            candidates.append(dict(pps=speed,fit=fit,span=statistics.median(all_deg),
+                                   reserve=min(v["gap"] for v in fit.values())))
+        require(candidates,"No usable SG separation")
+        best=max(candidates,key=lambda x:x["reserve"])
+        for _ in range(6):
+            t=best["fit"][sign]["sgthrs"]
+            r=drive("VALIDATE",best["pps"],t,span,tol)
+            require(abs(r["deg"]-best["span"])<=4 and r["minimum"]>=2*t+4,
+                    "Validation failed: position or SG margin")
+        report=dict(status="BENCH_CANDIDATE",current_ma=300,ramp=200,selected=best,
+                    candidates=candidates,runs=history)
+        with path.with_suffix(".candidate.json").open("x") as dest:
+            json.dump(report,dest,indent=2)
+        emit("BENCH_CANDIDATE "+json.dumps(best))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True)
@@ -304,13 +417,16 @@ def main():
     parser.add_argument("--cross-tolerance-deg", type=float, default=12, choices=[5, 8, 12],
                         help="Tolerance for travel between opposite stop sides")
     parser.add_argument("--direction", choices=["+", "-"], default="+")
-    parser.add_argument("--profile", choices=["mixed", "reference", "adaptive", "focus"], default="focus",
+    parser.add_argument("--profile", choices=["calibrate","mixed", "reference", "adaptive", "focus"], default="focus",
                         help="focus: 800pps test blocks; adaptive: all speeds; reference: 1600pps only")
     parser.add_argument("--overrun-deg", type=float, choices=[5,10], default=10,
                         help="focus only: upper travel margin for 800pps tests; default +10 degrees")
     parser.add_argument("--repeats", type=int, choices=[3,4,5], default=3)
     parser.add_argument("--log", type=pathlib.Path)
+    parser.add_argument("--speed",type=int,choices=[800,1200,1600])
     args = parser.parse_args()
+    if args.profile=="calibrate" and (not 330<=args.span_deg<=350 or not 150<=args.start_deg<=190):
+        parser.error("Calibration requires near-center start and 330..350 deg travel")
     if not 90 <= args.span_deg <= 360 - args.cross_tolerance_deg or not 25 <= args.start_deg <= args.span_deg - 15 or args.start_deg+15>360:
         parser.error("span 90..(360-tolerance), start 25..(span-15) degrees required")
     if args.start_deg < 45:
@@ -368,19 +484,21 @@ def main():
             raise StopSeries("No READY within timeout; no more motion commands")
 
         try:
-            emit(f"SGbench auto focus r4.1 / firmware 1.0.2 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
+            emit(f"SGbench auto 1.0.3 / firmware 1.0.3 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
             port.open()
             time.sleep(2)
             port.reset_input_buffer()
             # Read-only handshake, no motion if wrong firmware.
             reply = command("help")
-            if not any("SGbench 1.0.2" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
-                raise StopSeries("Wrong firmware; flash 1.0.2 audit build")
+            if not any("SGbench 1.0.3" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
+                raise StopSeries("Wrong firmware; flash 1.0.3 audit build")
             for cmd in ("current 300", "ramp 200", "confirm 1"):
                 if "Setting changed. Repeat check." not in command(cmd):
                     raise StopSeries("Setting rejected")
             direction = 1 if args.direction == "+" else -1
-            if args.profile in ("adaptive","focus"):
+            if args.profile=="calibrate":
+                calibrate(command,emit,args,path)
+            elif args.profile in ("adaptive","focus"):
                 def confirm_zero():
                     return input("Physical contact visibly reached? Type CONTACT to continue, anything else to abort: ").strip() == "CONTACT"
                 run_adaptive(command, emit, args.span_deg, args.start_deg, args.tolerance_deg,

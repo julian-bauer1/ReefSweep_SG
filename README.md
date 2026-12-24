@@ -1,5 +1,56 @@
-# ReefSweep MINI V5 · StallGuard-Prüfstand 1.0.2
+# ReefSweep MINI V5 · StallGuard-Prüfstand 1.0.3
 
+## Schnellstart für 1.0.3
+
+Neues Verzeichnis verwenden. Nur beaufsichtigter, trockener Prüfstand ohne Pumpe.
+Vor dem Flashen Motorversorgung trennen, keine Steckverbindungen unter Spannung ändern.
+Verdrahtung und R110 prüfen. USB und Step-down dürfen nicht unkontrolliert rückspeisen.
+Der Wicklungswiderstand 8,2 statt 4,8 Ohm ist ungeklärt. Strom bleibt bei 300 mA Soll.
+
+    bash scripts/build-flash.sh --port COM5 --no-monitor
+
+Nocke bei ausgeschaltetem Antrieb mittig positionieren. Nur für ca. 340° freien Weg
+zwischen den Anschlägen. 180° bis zum ersten Anschlag in Richtung Minus angenommen
+(165–195° zulässig). Bei abweichendem Abstand --start-deg anpassen.
+Mechanik sichern, Hände weg, unabhängige Abschaltung griffbereit. Versorgung einschalten.
+Seriellen Monitor schließen. Git Bash im Projektordner verwenden.
+
+    bash scripts/auto-stallguard.sh --port COM5 --profile calibrate --span-deg 340 --start-deg 180 --direction - --speed 800
+
+START gibt die ganze Reihe frei. Nach Start keine CONTACT-Abfrage im Profil calibrate.
+Bei unerwarteter Bewegung, Knacken oder Druck sofort Versorgung abschalten.
+Strg+C versucht einen Abbruch, ist kein garantierter Not-Aus. Nach Abbruch vor Neustart
+stromlos neu ausrichten. Niemals einen verfehlten Kontakt durch mehr Weg erzwingen.
+
+Erste Suche mit 1600 pps, dann je drei vollständige Fahrten pro Richtung mit 800 pps
+und sechs Kontrollfahrten. Wenn alle Kontakte sichtbar plausibel sind, neu zentrieren
+und denselben Befehl ohne --speed 800 für den Vergleich 800/1200/1600 ausführen.
+Maximal 25 Fahrten bei Standardwerten. Kein automatischer Start nach Reset.
+
+## Auswertung
+
+Der ESP stoppt lokal beim ersten gültigen RUN-Wert bis einschließlich 2 × SGTHRS.
+Der Anlauf bis zur Messfreigabe (48/80/112 Pulse, plus Lesezeit) muss frei sein.
+Auch bei 0 wird sofort gestoppt. Das Skript prüft danach Richtung, Status, Einstellungen,
+Vollständigkeit und Wegfenster (340 ±12°). Kein Weiterfahren bei unklarer Position.
+Alle Winkel sind kommandierte Pulse / 3200 × 360°, keine gemessenen Winkel.
+
+Trainingsschwellen 5/9/15. Normallast bis 5° vor dem frühesten erwarteten Kontakt.
+Für Perzentile mindestens acht zeitlich über den Weg getrennte Messungen.
+Je Richtung kleinster Fahrtwert minus höchster Auslösewert mindestens 8 SG-Einheiten,
+sonst Geschwindigkeit auslassen. Maximal 6° Gesamtstreuung pro Geschwindigkeit.
+SGTHRS = abgerundete Summe beider Grenzwerte geteilt durch vier. Gewählt wird die
+größte Reserve der schwächeren Richtung. Die sechs neuen Fahrten müssen innerhalb
+±4° des Trainingsmedians liegen, mit mindestens vier SG-Einheiten Freiraum.
+Grenzen experimentell. Der letzte Wert ist durch die Suchschwelle beeinflusst.
+Eine Blockade im passenden Fenster kann wie ein Anschlag aussehen.
+
+logs enthält Rohprotokoll, samples.csv und nur bei Erfolg candidate.json.
+Letzteres enthält beide Schwellen, Fahrprofile und geschätzten Weg. Keine dauerhafte
+Übernahme in den ESP. Automatik läuft auf dem PC. Keine Freigabe für Aquarienbetrieb.
+QA/replay.txt zeigt Einzelprüfung der 16 alten probe-Befehle vom 23.12. 21:52,
+ohne neue Echo-Felder. Kurze Profile können zu wenig unabhängige Werte enthalten.
+Die folgenden Kapitel beschreiben die bisherigen Diagnoseprofile.
 Separate Prüfstandsfirmware für Wemos D1 mini ESP8266, WANGCL TMC2209, NEMA11.
 Gleiche Projektstruktur / Pinbelegung wie 1.0.0, kein WLAN, keine App,
 kein Auto-Home, kein EEPROM. Automatische Testserie nur nach explizitem START am PC. **Nur trockener,
@@ -26,7 +77,7 @@ validiert. Ziel ist eine kontrollierte, wiederholbare Anschlagabschaltung.
   Ursache der beobachteten Fehler.
 
 ### Aktueller Fokus-Test (beide Richtungen je 5 × 800 pps)
-Skript erwartet jetzt Firmware 1.0.2:
+Skript erwartet jetzt Firmware 1.0.3:
 ```bash
 bash scripts/build-flash.sh --port COM5 --no-monitor
 bash scripts/auto-stallguard.sh --port COM5 --span-deg 340 --start-deg 180 --direction=- --profile focus --repeats 5 --overrun-deg 10
@@ -60,7 +111,7 @@ Nach dem Upload öffnet das Skript den Monitor. Manuell:
 ```bash
 bash scripts/pio.sh device monitor -p COM5 -b 115200 --eol LF --echo
 ```
-Erwartet: SGbench 1.0.2, READY. Falls erste Zeile unleserlich/ungültig,
+Erwartet: SGbench 1.0.3, READY. Falls erste Zeile unleserlich/ungültig,
 auf READY warten, help einzeln von Hand eingeben. Keine Befehlsblöcke
 auf einmal einfügen. CH340 bei erneutem Portfehler: funktionierenden
 Treiber (3.7.2022.1, sofern der bei dir geholfen hat) im Geräte-Manager

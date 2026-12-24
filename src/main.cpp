@@ -71,6 +71,7 @@ void execute() {
                 (unsigned)bench.valid, bench.valid ? (unsigned)bench.minimum : 0U,
                 bench.allow_seek ? "allowed-once" : "blocked");
             if (stop != REEF_BLOCKED) {
+                Serial.printf("motion_delta=%d pps=%u samples=%u\n", (int)move.delta, (unsigned)move.pps, (unsigned)bench.used);
                 Serial.printf("gate=%u startup_samples=%u startup_zero=%u current_ma=%u ramp=%u confirm=%u threshold=%u baseline_min=%u\n",
                     bench.plan.plateau + REEF_MICROSTEPS, bench.startup_samples, bench.startup_zero,
                     bench.current_ma, bench.ramp_increment, bench.confirmations, move.threshold,
