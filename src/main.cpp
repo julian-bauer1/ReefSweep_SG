@@ -15,7 +15,7 @@ bool invalid = false, cr = false;
 
 void help(){
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
-    Serial.println("Dry bench only. Use scripts/run110.sh. No motion without a command.");
+    Serial.println("Dry bench only. Use scripts/run111.sh. No motion without a command.");
 }
 
 void diagnostics() {

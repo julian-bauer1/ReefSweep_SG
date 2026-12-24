@@ -273,8 +273,7 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,
     return holding;
 }
 
-// Fixed move WITHOUT any StallGuard stop. SG is only recorded. Used to drive
-// against the mechanical stop: the move ends at its pulse limit, never earlier.
+// drive runs to its pulse cap. seek can stop at a settled SG zero.
 bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit){
     hit=false;
     reef_init(&b);

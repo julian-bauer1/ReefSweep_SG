@@ -2,10 +2,11 @@
 
 Ziel ist die wiederholbare Referenzierung einer Dreheinheit mit unbekannter Pumpenlast. Bisher liegen Versuche am trockenen Nockenprüfstand vor. Der nächste Schritt ist die Unterscheidung zwischen Reibung, echter Blockade und Anschlag. Eine bereits kalibrierte Position darf bei unplausibler Fahrt nicht stillschweigend übernommen werden.
 
+- [Aktueller Versuch und Claude-Auswertung](tests/Claude.md)
 - [Versuchsstände und Befunde](tests/Ergebnisse.md)
 - [Messdaten und Auswertung](Messdaten.md)
 - [Elektronik und mechanische Änderungen](Hardware.md)
-- [Nächster Versuch und Abnahmekriterien](tests/Plan.md)
+- [Historischer Versuchsplan 1.0.9](tests/Plan.md)
 - [Vorlage für eine Sitzung](tests/Vorlage.md)
 - [Git-Historie und GitHub](Git.md)
 - [Erste Schritte und Flashen](../README.md)
