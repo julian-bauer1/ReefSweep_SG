@@ -15,7 +15,7 @@ ReefDriverReport report = {0, 0, 0, "boot", 0, false};
 /* Only the timer touches STEP during a move. Its table is in static DRAM. */
 const uint16_t *volatile table = nullptr;
 volatile uint16_t sent = 0, cap = 0;
-volatile bool holding=false;
+volatile bool holding=false, fixedTarget=false;
 volatile bool inhibit=false;
 uint16_t freeze_step(){
     const uint32_t state=xt_rsil(15);
@@ -45,7 +45,10 @@ void IRAM_ATTR pulse_isr() {
         GPOC = STEP;
         high = false;
         if (sent == cap) {
-            GPOS = ENN;
+            if (fixedTarget) {
+                holding=true;
+                timer1_write(500000); // 100 ms to transfer to the hold watchdog
+            } else GPOS = ENN;
             running = false;
         } else {
             timer1_write(table[sent - 1U]);
@@ -143,7 +146,7 @@ bool configure(uint8_t threshold, uint16_t current_ma) {
 
 bool abort_pending() { return Serial.available() > 0; }
 
-bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us, bool resume) {
+bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us, bool resume,bool fixed=false) {
     if (!ticks || !count || count > REEF_PROBE_MAX || !timeout_us ||
         timeout_us > 4250000U || abort_pending()) return false;
     digitalWrite(REEF_STEPPER_DIR_GPIO, positive ? HIGH : LOW);
@@ -169,6 +172,7 @@ bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t t
     table = ticks;
     sent = 0;
     cap = count;
+    fixedTarget=fixed;
     inhibit = false;
     high = expired = false;
     budget = timeout_us * (F_CPU / 1000000UL);
@@ -211,9 +215,9 @@ const ReefDriverReport &reef_stepper_report() { return report; }
 bool reef_holding(){ return holding; }
 
 // No ENN edge on a successful reversal. Independent timer also bounds UART stalls.
-static bool hold_end() {
+static bool hold_end(bool fixed) {
     const uint32_t state=xt_rsil(15);
-    if (!running || expired || sent>=cap) { xt_wsr_ps(state); return false; }
+    if (expired || (fixed ? (!holding || running || sent!=cap) : (!running || sent>=cap))) { xt_wsr_ps(state); return false; }
     running=false;
     GPOC=STEP;
     timer1_disable();
@@ -228,9 +232,10 @@ static bool hold_end() {
     return !driver.CRCerror && uint8_t(after-before)==1 && holding;
 }
 
-bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop){
+bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,bool fixed,unsigned guard){
     stop=REEF_CONFIG_FAULT;
     reef_init(&b);
+    b.guard_from=guard;
     if(!reef_plan_make(&m,&b.plan,b.ramp_increment) || resume!=holding) return false;
     if(!resume){
         if(!configure(m.threshold,300) || driver.irun()!=8) return false;
@@ -241,18 +246,22 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop)
     driver.IHOLD_IRUN(0x808); // 300 mA request, scale 8 at R110
     uint8_t after=driver.IFCNT();
     if(driver.CRCerror || uint8_t(after-before)!=2 || resume!=holding) return false;
-    if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,resume)) return false;
+    if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,resume,fixed)) return false;
     b.minimum=UINT16_MAX;
     b.freeze_step=freeze_step;
     stop=reef_measure(&b,&hal,&m,micros());
     b.freeze_step=nullptr;
     b.sent=sent;
-    if(stop!=REEF_SG_ZERO && stop!=REEF_SG_LOW) return false;
+    if(fixed){
+        if(stop!=REEF_PULSE_LIMIT || !b.valid || sent!=b.plan.count) return false;
+        const auto &v=b.terminal_sample;
+        if(b.terminal_sample_present && (v.sg>510 || (v.sg&1) || v.sg<=2U*m.threshold))return false;
+    }else if(stop!=REEF_SG_ZERO && stop!=REEF_SG_LOW) return false;
     report.stage="HOLD_WRITE";
-    if(!hold_end()) return false;
+    if(!hold_end(fixed)) return false;
     b.sent=sent;
     report.stage="STEP_AFTER_DECISION";
-    if(b.sent!=b.decision_step || !healthy() || abort_pending()) return false;
+    if((!fixed && b.sent!=b.decision_step) || !healthy() || abort_pending()) return false;
     delay(160);
     if(!holding || abort_pending() || !healthy()) return false;
     if(((report.status>>16)&31U)!=3U || !(report.status & 0x80000000U)){ report.stage="HOLD_VERIFY"; return false; }

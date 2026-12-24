@@ -23,6 +23,8 @@ typedef struct {
     ReefSample samples[REEF_SAMPLE_MAX];
     ReefSample terminal_sample;
     bool terminal_sample_present;
+    uint16_t guard_from;
+    bool guard_active;
     uint16_t used, valid, minimum, sent;
     uint16_t current_ma, ramp_increment;
     uint8_t confirmations, low_count;

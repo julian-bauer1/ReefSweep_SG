@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include <reef_uart.h>
-#include "calibration.h"
+#include "reef_cycle.h"
 #include "reef/version.h"
 #include "board/board_profile.h"
 #include "platform/stepper_tmc2209.h"
@@ -24,7 +24,7 @@ void help() {
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
     Serial.println("Dry bench only. No auto-home. Use LF. Send ONE line, then wait for READY.");
     Serial.println("check  |  free <signed_steps> <pps> <threshold>  |  seek <same format>");
-    Serial.println("cal106 | supervised with scripts/cal106.sh only");
+    Serial.println("cycle 0..30 | supervised with scripts/cal107.sh only");
     Serial.println("probe <signed_steps> <800|1200|1600> <threshold> | supervised auto script only; check before each probe");
     Serial.println("settings | current <200..300, step 25> | ramp <100|200|300|400> | confirm <1|2>");
     Serial.println("Free <=800 pulses, seek <=240 pulses. Seek requires clean free with identical direction/pps/threshold/settings.");
@@ -58,26 +58,27 @@ bool acknowledge(unsigned run,bool hold){
     return (!hold || reef_holding()) && !Serial.available();
 }
 
-void autocal(bool full){
+void autocal(unsigned blocks){
     const auto *hw=reef_stepper_hal();
-    Calibration cal;
-    cal.full=full;
+    ReefCycle cycle(blocks,micros());
     hw->halt();
-    for(unsigned i=0;i<39;i++){
-        const auto move=cal.next();
-        bool resume=i && cal.active().hold;
-        const char *phase= !i?"INIT":cal.validate?"VALID":"TRAIN";
+    for(unsigned i=0;i<800;i++){
+        const auto move=cycle.next();
+        bool resume=i!=0;
+        const char *phase=cycle.name();
+        unsigned guard=cycle.guard();
+        bool fixed=cycle.fixed();
         ReefStop reason=REEF_CONFIG_FAULT;
         reefStats={};
-        bool success=reef_cal_move(bench,move,resume,reason);
+        bool success=reef_cal_move(bench,move,resume,reason,fixed,guard);
         if(!success)hw->halt();
-        const char *fault=success?cal.record(bench,reason):"DRIVE";
+        const char *fault=success?cycle.record(bench,reason):"DRIVE";
         if(!fault && (reefStats.timeouts || reefStats.bad))fault="UART_RETRY";
-        bool keep=!fault && !cal.done && cal.active().hold;
+        bool keep=!fault && cycle.phase!=ReefCycle::DONE;
         if(!keep)hw->halt();
-        Serial.printf("RUN %u phase=%s delta=%d pps=%u hold=%u t=%u stop=%s sent=%u n=%u timeout=%u bad=%u zero=%u\n",
+        Serial.printf("RUN %u phase=%s delta=%d pps=%u hold=%u t=%u stop=%s sent=%u n=%u timeout=%u bad=%u zero=%u guard=%u active=%u fixed=%u\n",
             i,phase,int(move.delta),move.pps,unsigned(resume),move.threshold,reef_reason(reason),bench.sent,
-            bench.used,reefStats.timeouts,reefStats.bad,reefStats.validZero);
+            bench.used,reefStats.timeouts,reefStats.bad,reefStats.validZero,guard,unsigned(bench.guard_active),unsigned(fixed));
         for(unsigned j=0;j<bench.used;j++){
             const auto &p=bench.samples[j];
             Serial.printf("%u;%lu;%u;%u;%u;%u\n",i,(unsigned long)p.us,p.first,p.last,p.sg,p.settled);
@@ -89,11 +90,12 @@ void autocal(bool full){
         }
         diagnostics();
         if(fault){ Serial.printf("FAIL %s\n",fault); break; }
-        Serial.printf("DATA min=%u p05=%u event=%u note=%s\n",cal.minimum,cal.p05,cal.last,cal.note);
-        if(cal.done){
-            auto &p=cal.best;
-            Serial.printf("BENCH_CANDIDATE neg=%u pos=%u sg_neg=%u sg_pos=%u pps=%u hold=%u score=%u\n",
-                p.s[0].center,p.s[1].center,p.s[0].t,p.s[1].t,p.speed,unsigned(p.hold),p.score);
+        Serial.printf("DATA block=%u pos_est=%d err=%d hits=%u tries=%u next=%s\n",
+            cycle.completed,cycle.position,cycle.error,cycle.streak,cycle.attempts,cycle.name());
+        if(!keep){
+            auto &p=cycle.cal.best;
+            Serial.printf("BENCH_DONE neg=%u pos=%u sg_neg=%u sg_pos=%u blocks=%u runs=%u\n",
+                p.s[0].center,p.s[1].center,p.s[0].t,p.s[1].t,cycle.completed,i+1);
             break;
         }
         if(!acknowledge(i,keep)){hw->halt(); Serial.println("FAIL ACK_OR_HOLD");break;}
@@ -103,9 +105,12 @@ void autocal(bool full){
     Serial.println("READY");
 }
 void execute() {
-    if(!invalid && (!strcmp(line,"cal106") || !strcmp(line,"quick106")) && bench.checked && !Serial.available()){
-        autocal(!strcmp(line,"cal106"));
-        return;
+    if(!invalid && bench.checked && !Serial.available() && !strncmp(line,"cycle ",6)){
+        for(unsigned n=0;n<=30;n++){
+            char cmd[16];
+            snprintf(cmd,sizeof cmd,"cycle %u",n);
+            if(!strcmp(line,cmd)){autocal(n);return;}
+        }
     }
     const auto *hw = reef_stepper_hal();
     ReefMove move = {};

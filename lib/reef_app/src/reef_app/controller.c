@@ -58,8 +58,10 @@ ReefStop reef_measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m, u
         bool received = hw->read_sg(&sg);
         /* Cal mode: prevent an ISR rising edge between the terminal count
            and halt. Keep cap, time limit and UART fault precedence. */
+        if (b->guard_from && first>=b->guard_from && b->valid>=50 && b->minimum>=36) b->guard_active=true;
+        const unsigned trip = b->guard_active ? 28U : 2U*m->threshold;
         const bool latch = b->freeze_step && received && first>=gate &&
-            b->confirmations==1 && sg<=2U*m->threshold && !(sg&1U);
+            b->confirmations==1 && sg<=trip && !(sg&1U);
         uint16_t last = latch ? b->freeze_step() : hw->pulses();
         uint32_t elapsed = hw->time_us() - start;
         if (hw->abort_pending()) return REEF_ABORT;
@@ -89,7 +91,7 @@ ReefStop reef_measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m, u
             next_valid = first + REEF_MICROSTEPS;
         }
         if (sg < b->minimum) b->minimum = sg;
-        bool low = sg <= 2U * m->threshold;
+        bool low = sg <= trip;
         /* A CRC-valid zero in settled motion is an immediate protective stop,
            distinct from a confirmed nonzero threshold crossing. */
         if (!sg) {

@@ -1,89 +1,37 @@
-# ReefSweep MINI · SGbench 1.0.6
+# ReefSweep MINI V5 · SGbench 1.0.7
 
-Beaufsichtigter trockener Prüfstand ohne Pumpe. Entwicklungsstand, kein autonomes
-Homing im Aquarium. Wemos D1 mini, TMC2209 Adresse 0, R110, D5 STEP, D6 DIR,
-D7 ENN, RX D1, TX D2 über 1 kΩ, 19200 Baud. Direktantrieb, 3200 Pulse/U.
-Keine automatische Bewegung beim Einschalten. Die D1-Diagnose wird ersetzt.
-TMCStepper 0.7.3 mit der in UART 1.0.5-D1 geprüften Änderung ist in lib enthalten.
-Keine zweite Kopie installieren. Windows Git Bash wie bisher. Neues Verzeichnis
-verwenden, keinesfalls in den UART-Testordner oder über den alten Build entpacken.
+Versuchsfirmware für den bisherigen trockenen Prüfstand mit Nocke und Anschlag. Keine Produktionsfirmware. Nur unter Aufsicht und mit direkt erreichbarer Abschaltung der Motorversorgung. Keine laufende Pumpe. Nicht in die bewegte Mechanik greifen. Motorstecker nur spannungsfrei ändern.
 
-## Flash und Test
+## Git Bash
 
-Seriellen Monitor schließen. Motorversorgung zum Flashen aus, Rückspeisung zwischen
-USB und externer 5-V-Versorgung vermeiden. Nie Stecker unter Spannung ändern.
-Im Projektordner mit platformio.ini ausführen.
+In einen eigenen Ordner entpacken und im Ordner mit platformio.ini arbeiten. Seriellen Monitor schließen. D1 mini und Treiber wie bei 1.0.6. D5 STEP, D6 DIR, D7 ENN, D1 RX, D2 TX über 1 kΩ. R110, 300 mA Soll, 16 Mikroschritte, 3200 Impulse je Umdrehung ohne Getriebe.
 
     bash scripts/build-flash.sh --port COM5 --no-monitor
 
-Nocke stromlos frei zwischen den Anschlägen platzieren. Kein Winkel einzugeben.
-Mechanik sichern, Hände weg, unabhängige Abschaltung in Reichweite, USB zum
-Protokollieren, TMC wieder mit 12 V versorgen. Keine zweite serielle Anwendung.
+Vor jedem Start Mechanik freigängig, fest montiert, 12 V angeschlossen. Zum ersten Test Nocke ungefähr mittig, frei in Minusrichtung. Kein Winkel einzugeben. Die Beschleunigungsphase blendet SG aus. Direkt am Anschlag kann bereits Druck entstehen. Der Aufruf startet nach UART-Prüfung ohne START. Nach Boot allein keine Bewegung.
 
-    bash scripts/cal106.sh --port COM5 --quick
+    bash scripts/cal107.sh --port COM5 --blocks 0
 
-Der Befehl startet ohne START-Rückfrage 13 bis 15 Fahrten (Suche 800, danach 1200 pps mit Haltestrom). Nur bei BENCH_CANDIDATE und
-plausiblen sichtbaren Kontakten anschließend stromlos wieder frei platzieren
-und für den Vergleich nach Einschalten folgenden Befehl ausführen.
+Erst wenn BENCH_DONE, dreifacher Kontakt und Mitte optisch plausibel sind, Mittellage markieren. Zum Vergleich vor dem Freigeben des Motors beobachten. Dann einzeln starten und jeweils prüfen.
 
-    bash scripts/cal106.sh --port COM5
+    bash scripts/cal107.sh --port COM5 --blocks 2
+    bash scripts/cal107.sh --port COM5 --blocks 10
 
-Der Befehl startet direkt 31 bis 39 Fahrten. Erster Lauf in Richtung Minus. Bei anhaltendem
-Druck, Knacken oder unerwartetem Verhalten sofort Motorversorgung trennen.
-Strg+C versucht einen Abbruch, keine garantierte Notabschaltung. Bei Fehler nicht
-blind neu starten. Den gesamten Ordner logs mit Sichtbeobachtungen sichern.
+Jeder Aufruf beginnt mit einer neuen Erstkalibrierung. 0 bis 30 Blöcke erlaubt. Zuerst ohne Last, dann mit reproduzierbarer leichter Prüflast kurz wiederholen. Keine Hand als Last. Bei Rattern, anhaltendem Druck, fehlerhafter Bewegung oder starker Erwärmung Motorversorgung sofort abschalten. Strg+C fordert Abbruch über USB an, keine garantierte Sofortabschaltung. Bei Verbindungsverlust kann die laufende Fahrt bis zum Limit weiterlaufen. Ohne ACK keine nächste Fahrt. Nach Fehler Ursache klären und neu starten.
 
-## Was wird gemessen?
+## Ablauf und Grenzen
 
-Erste Suche aus unbekannter freier Position, ohne Übernahme als Gesamtweg.
-Anlauf ab 400 pps. Die SG-Auswertung beginnt bei 800/1200/1600 pps ab 48/80/112
-Pulsen plus UART-Latenz. Start direkt am Anschlag bleibt ungetestet. Wird ein
-Kontakt verfehlt, kann der Antrieb bis zum Pulslimit weiterdrücken. Maximal 3200
-Pulse pro Suchfahrt. Die 300°-Untergrenze ab der ersten Querfahrt ist eine grobe
-Plausibilitätsgrenze der MINI-Mechanik. Ein SG-Ereignis ist kein Positionsnachweis.
+* INIT sucht negativ mit 800 pps, maximal 3200 Pulse. TRAIN und VALID fahren bei 1200 pps mit reduziertem Haltestrom zwischen den Fahrten. Drei Durchquerungen pro Richtung zum Lernen und drei pro Richtung zur Kontrolle. Die erste Position ist frei, der zulässige Gesamtweg ist spezifisch für diesen Prüfstand (2800 bis unter 3040 Impulse). Das ist kein universeller Winkelmesser.
+* Auf negativen vollständigen Querfahrten ab 2800 Pulsen wird die Softwaregrenze auf SG ≤ 28 gesetzt, wenn mindestens 50 gewertete Beobachtungen vorliegen und das bisherige Minimum mindestens 36 ist. Sonst bleibt die normale Schwelle. active=1 zeigt die Aktivierung. Diese Hypothese wurde an denselben Messdaten entwickelt und überprüft.
+* TOUCH sucht positiv aus der geschätzten Position, Limit erwarteter Weg plus 80. RELEASE fährt 533 Impulse zurück, dann erneut TOUCH. Drei aufeinanderfolgende Treffer innerhalb ±40 Impulsen (4,5°) sind gefordert. Bei 41 bis 72 Impulsen Abweichung wird die Trefferfolge zurückgesetzt. Maximal sechs Anfahrten insgesamt je Gruppe. Größere Abweichung, fehlender Kontakt, SG-Stopp auf freier Strecke, UART- oder Treiberfehler beenden die Sitzung. Keine automatische Wiederholung bei unbekannter Position.
+* CENTER fährt rechnerisch in die Mitte. SWEEP wiederholt −45°, +60°, −90°, +45°, −60°, +90° gerundet. Nach jeweils 6 bis 12 Zielen pseudozufällig erneute positive Dreifachreferenz und Rückkehr zur Mitte. Sie korrigiert den Bezug, lernt die Schwellen nicht neu. Am Ende Ausgänge aus. Keine Speicherung auf dem ESP.
+* PULSE_LIMIT ist bei fixed=1 das vorgesehene Ende einer Positionsfahrt, bei der Anschlagsuche ein Fehler. pos_est und err sind Impulse, positive err bedeutet spätere Detektion. Während INIT/TRAIN/VALID ist pos_est noch kein gültiger Winkel. Die Toleranz ist eine Prüfgrenze, keine zugesicherte Genauigkeit. SG ist ein Lastsignal. Auch drei Treffer beweisen die Position nicht.
+* logs enthält TXT und CSV, bei Erfolg zusätzlich JSON. Bei Fehler auch unvollständige Logs aufheben und Zeitpunkt sowie Beobachtung notieren. Für den nächsten Vergleich je Lastfall getrennte Ordner verwenden. Alte cal106-Skripte nur für Regressionstests.
 
-Volltest: je 3 Paare bei 1200, 1600 pps, jeweils mit und ohne gehaltene Pause.
-hold=1 bedeutet Start aus aktiver Haltephase, hold=0 aus deaktiviertem Zustand.
-Nach einem SG-Ereignis immer zunächst kurze Absenkung auf Stromstufe 3 und Prüfung
-nach 160 ms. Für die Pause ohne Halten wird danach ENN abgeschaltet. Mit Halten
-begrenzt Timer1 die Zeit auf ca. 3 s. PC quittiert jeden Lauf automatisch.
-300 mA Soll, Stromstufe 8 während der Fahrt. Keine Strommessung.
+## Integration
 
-Anfangsschwellen bei der ersten Suche 800 pps negativ 5, bei 1200 pps 10 und bei
-1600 pps 15. Sofortiger Stopp im Messbereich bei SG_RESULT <= 2 × SGTHRS.
-Für die statistische Auswertung bleiben die letzten 96 Pulse vor dem Ereignis
-außen vor. Getrennte SG-Stichproben mit mindestens einem Vollschritt Abstand
-ab Ende der letzten Antwort. Pro Richtung schlechtestes 5. Perzentil und höchster
-Auslösewert. Schwelle = abgerundete Summe geteilt durch vier, höchstens 24.
-Mindestens 8 SG Abstand, Freilaufreserve mindestens 4 im 5. Perzentil. Ein einzelner
-tiefer Wert oberhalb der Sofortabschaltung verwirft so nicht die komplette Serie.
+src/reef_cycle.h kapselt Zustandsfolge, Winkelziele, Kontaktprüfung und Wiederholung. src/calibration.h übernimmt das richtungsgetrennte Lernen. next(), fixed() und guard() vor jeder Fahrt auslesen, record() ausschließlich nach geprüftem Hardwareergebnis aufrufen. Bei Fehler Instanz verwerfen und Motor deaktivieren. src/main.cpp ist der blockierende Prüfstand-Adapter mit PC-Quittierung. Für die spätere Produktintegration sind nichtblockierender Ablauf, Fehlerverriegelung, Erprobung unter realer Last und unabhängige Positionskontrolle offen.
 
-Bei Wegstreuung über 72 bis höchstens 120 Pulse maximal ein zusätzliches Paar
-pro Profil. Dann engste Dreiergruppe für den Weg, alle Lastdaten bleiben erhalten.
-Bei größerer Streuung, Richtungsdifferenz über 108 Pulsen, früher Blockade,
-Pulslimit, UART-Wiederholung oder Treiberfehler Abbruch. Die Profilbewertung
-gewichtet die geringere relative SG-Reserve beider Seiten und die Wegstreuung.
-Die sechs Kontrollfahrten prüfen den besten Parametersatz bei maximal 72 Pulsen
-Abweichung je Richtung, Weglimit Median plus 100 Pulse, höchstens 3200.
-Grenzen experimentell. Die Auslösewerte sind durch die Suchschwelle beeinflusst.
+## Prüfung
 
-## Ergebnisse
-
-logs/cal106_*.txt enthält die UART-Zähler je Fahrt (timeout, bad, zero = gültige
-CRC 00), Treiberstatus und ggf. CUTOFF als reine Diagnose. CSV enthält Messreihen
-auch bei fehlender SG-Auslösung, sofern die USB-Übertragung erhalten bleibt.
-FAIL benennt den Abbruchgrund. BENCH_CANDIDATE erzeugt JSON auf dem PC mit
-neg/pos in Pulsen (×0,1125 für Sollgrad), SGTHRS, Geschwindigkeit und Haltemodus.
-Keine ungeprüfte Übernahme beim Neustart, keine EEPROM-Schreibvorgänge.
-Die älteren auto-stallguard-Skripte sind nur für alte Diagnoseprofile.
-
-## Nachprüfung
-
-bash scripts/qa106.sh (gcc, g++, Python 3).
-python3 scripts/replay106.py /pfad/zu/cal105_20261224_085007.txt
-QA/replay.txt enthält die zusammengesetzte 1200-pps-Teilserie des Leerlaufs,
-kein neuer Motorlauf. UART-Bibliothek unverändert. Timer-Sperre für neue
-STEP-Flanken und Erfassung des Zählerstandes erfolgen im selben kritischen
-Abschnitt. Die Prüfung STEP_AFTER_DECISION bleibt aktiv. Physische Prüfung
-der Sperre und des Lastverhaltens steht aus. Die alten Diagnoseprofile sind
-unabhängig vom neuen Skript cal106.sh.
+bash scripts/qa107.sh startet Hosttests mit gcc, g++ und python3. python3 scripts/guard107.py PFAD_ZU_DEN_106_CSV prüft nur die erste Schwellwertunterschreitung der negativen 1200-pps-Querfahrten. QA enthält Protokolle. Timer, Haltestromübergang am Pulsziel und reale Kontaktposition müssen auf Hardware überprüft werden.

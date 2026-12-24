@@ -11,5 +11,5 @@ void reef_stepper_init();
 const ReefBenchHal *reef_stepper_hal();
 const ReefDriverReport &reef_stepper_report();
 #include "reef_app/controller.h"
-bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop);
+bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,bool fixed=false,unsigned guard=0);
 bool reef_holding();

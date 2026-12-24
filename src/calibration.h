@@ -47,7 +47,7 @@ struct Calibration {
             return "NO_CONTACT";
         auto &end=b.samples[b.used-1];
         last=end.sg;
-        if(end.last!=b.sent || !end.settled || last>2U*m.threshold ||
+        if(end.last!=b.sent || !end.settled || last>(b.guard_active ? 28U : 2U*m.threshold) ||
             (last==0)!=(stop==REEF_SG_ZERO)) return "BAD_EVENT";
         uint16_t hist[256]={};
         unsigned n=0,gate=0;
@@ -83,6 +83,7 @@ struct Calibration {
         if(++inBlock<6 || inBlock==7)return nullptr;
         auto &a=trial.s[0];auto &c=trial.s[1];
         bool okA=a.fit(inBlock/2),okB=c.fit(inBlock/2);
+        if(b.guard_from && a.t>10)a.t=10; // early protection separate from end window
         if(!okA || !okB){
             if(inBlock==6 && a.spread<=120 && c.spread<=120){
                 note="REPEAT_PAIR";return nullptr;
