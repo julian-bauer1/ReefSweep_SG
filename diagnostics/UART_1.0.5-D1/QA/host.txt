@@ -1,0 +1,2 @@
+Valid IFCNT=174 frame 05ff02000000ae00
+PASS: 256 frames, 16384 single-bit errors, timeout

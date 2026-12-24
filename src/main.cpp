@@ -15,7 +15,7 @@ bool invalid = false, cr = false;
 
 void help(){
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
-    Serial.println("Dry bench only. Use scripts/test108.sh. No auto-start.");
+    Serial.println("Dry bench only. Use scripts/test109.sh. No auto-start.");
 }
 
 void diagnostics() {
@@ -49,7 +49,11 @@ void trial(const Trial &test){
         auto m=test.move(i);
         ReefStop reason=REEF_CONFIG_FAULT;
         reefStats={};
-        bool ok=reef_cal_move(bench,m,i!=0,reason,test.fixed(i),0,test.ma);
+        bool ok;
+        if(test.fast()){
+            reason=reef_run(&bench,hw,&m);
+            ok=reason==REEF_SG_ZERO || reason==REEF_SG_LOW;
+        }else ok=reef_cal_move(bench,m,i!=0,reason,test.fixed(i),0,test.ma);
         if(!ok)hw->halt();
         const char *fault=test.classify(i,reason,ok,bench.sent);
         if(reefStats.timeouts || reefStats.bad)fault="UART";
@@ -83,7 +87,7 @@ void trial(const Trial &test){
 void execute(){
     if(!invalid && bench.checked && !Serial.available() && !strncmp(line,"trial ",6)){
         const unsigned rates[]={800,1200,1600,2400,3200};
-        for(int d=-1;d<=1;d++)for(auto v:rates)for(unsigned a=200;a<=300;a+=50){
+        for(int d=-2;d<=2;d++)for(auto v:rates)for(unsigned a=200;a<=300;a+=50){
             Trial t{d,v,a};
             char cmd[32];
             snprintf(cmd,sizeof cmd,"trial %d %u %u",d,v,a);
