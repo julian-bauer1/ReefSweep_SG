@@ -161,11 +161,11 @@ Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
 RAM:   [=====     ]  53.6% (used 43908 bytes from 81920 bytes)
 Flash: [===       ]  27.0% (used 282515 bytes from 1044464 bytes)
 Building .pio/build/d1_mini_stepper/firmware.bin
-./pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:54: SyntaxWarning: invalid escape sequence '\s'
+/workspace/scratch/b99fc5bacde8/pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:54: SyntaxWarning: invalid escape sequence '\s'
   words = re.split('\s+', line)
-./pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:73: SyntaxWarning: invalid escape sequence '\s'
+/workspace/scratch/b99fc5bacde8/pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:73: SyntaxWarning: invalid escape sequence '\s'
   words = re.split('\s+', line)
-Creating BIN file ".pio/build/d1_mini_stepper/firmware.bin" using "./pio_core/packages/framework-arduinoespressif8266/bootloaders/eboot/eboot.elf" and ".pio/build/d1_mini_stepper/firmware.elf"
+Creating BIN file ".pio/build/d1_mini_stepper/firmware.bin" using "/workspace/scratch/b99fc5bacde8/pio_core/packages/framework-arduinoespressif8266/bootloaders/eboot/eboot.elf" and ".pio/build/d1_mini_stepper/firmware.elf"
 ========================= [SUCCESS] Took 18.89 seconds =========================
 
 Environment      Status    Duration

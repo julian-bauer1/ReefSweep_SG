@@ -1,3 +1,13 @@
+# SGbench 1.0.9: Anschlag-Referenz, ohne Eingaben
+
+    bash scripts/run109.sh --port COM5
+
+Baut, flasht und testet am trockenen Prüfstand (329°, 3200 Pulse/U). Keine Rückfragen. Optionen: --home 1 (andere Seite), --ma 200|250|300, --cycles N.
+Die erste Referenzfahrt kann bis zu ca. 3 s gegen den Anschlag rattern. Hände weg, 12 V erreichbar. Strg+C bricht ab.
+Ohne Sensor wird die Position nicht geprüft. test108.sh passt nur zu Firmware 1.0.8.
+
+---
+
 # ReefSweep SGbench 1.0.8 · Vergleich am trockenen Prüfstand
 
 Nur für den offenen, fest montierten 1.0.7-Prüfstand, D1 mini, TMC2209 R110 und Direktantrieb mit 3200 Impulsen/U, ca. 329° nutzbarem Weg. Keine Pumpe, kein Wasser. Aufsicht und unmittelbar erreichbare Trennung der Motorversorgung. Hände und lose Teile vom Antrieb fernhalten. Keine Last durch Festhalten oder absichtliches Verklemmen. Bei Knacken, anhaltendem Druck, Erwärmung oder falscher Bewegung sofort Motorversorgung trennen. Strg+C fordert Abbruch über USB an, ist kein Not-Aus. USB-Ausfall kann die aktuelle Teilfahrt bis zum Limit zulassen. Keine Motorstecker unter Spannung ändern.
