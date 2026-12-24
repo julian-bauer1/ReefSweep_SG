@@ -3,3 +3,4 @@ PASS: both directions, ramp zero ignored only before gate; SG=26 stops at thresh
 PASS: low-margin baseline denied, transient dips, spaced two-sample confirmation and zero stop
 PASS: CLI, timing, interlocks, settings, one-shot search, input abort, driver errors
 PASS: extended probe both directions, one-shot interlock, 360 degree hard limit
+PASS: terminal reply recorded without misclassifying hard cutoff

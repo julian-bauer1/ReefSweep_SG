@@ -4,6 +4,8 @@ struct ReefDriverReport {
     uint32_t ioin, status;
     uint8_t gstat;
     const char *stage;
+    uint32_t start_ioin;
+    bool start_ioin_valid;
 };
 void reef_stepper_init();
 const ReefBenchHal *reef_stepper_hal();

@@ -182,4 +182,13 @@ int main(void) {
     use_contact=false;
     assert(run("probe 3200 800 5")==REEF_PULSE_LIMIT && b.sent==3200 && !b.checked);
     puts("PASS: extended probe both directions, one-shot interlock, 360 degree hard limit");
+    // Contact response spanning a hard pulse limit is diagnostic only.
+    // Mock reads begin on pulse 16, 24, 32, ... and take 7 pulses.
+    assert(reef_check(&b,&hal)); sg=58;use_contact=true;contact_at=192;contact_sg=0;
+    assert(run("probe 198 1600 15")==REEF_PULSE_LIMIT);
+    assert(b.terminal_sample_present && b.terminal_sample.sg==0 &&
+           b.terminal_sample.last==198 && !b.decision_step);
+    assert(reef_check(&b,&hal)); use_contact=false;
+    assert(run("probe -240 1600 15")==REEF_PULSE_LIMIT && !b.decision_step);
+    puts("PASS: terminal reply recorded without misclassifying hard cutoff");
 }

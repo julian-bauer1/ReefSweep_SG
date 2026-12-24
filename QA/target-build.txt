@@ -15,36 +15,160 @@ Found 41 compatible libraries
 Scanning dependencies...
 Dependency Graph
 |-- TMCStepper @ 0.7.3
-|-- ReefHAL @ 1.0.1
-|-- ReefApp @ 1.0.1
-|-- ReefCore @ 1.0.1
+|-- ReefHAL @ 1.0.2
+|-- ReefApp @ 1.0.2
+|-- ReefCore @ 1.0.2
 |-- EspSoftwareSerial @ 8.0.1
 |-- SPI @ 1.0
 Building in release mode
 Compiling .pio/build/d1_mini_stepper/src/main.cpp.o
 Compiling .pio/build/d1_mini_stepper/src/platform/stepper_tmc2209.cpp.o
-Compiling .pio/build/d1_mini_stepper/libbfc/reef_core/reef_core/motion_planner.c.o
-Compiling .pio/build/d1_mini_stepper/lib1df/reef_app/reef_app/cli.c.o
-Compiling .pio/build/d1_mini_stepper/lib1df/reef_app/reef_app/controller.c.o
-Archiving .pio/build/d1_mini_stepper/lib1df/libreef_app.a
-Archiving .pio/build/d1_mini_stepper/libbfc/libreef_core.a
-Indexing .pio/build/d1_mini_stepper/lib1df/libreef_app.a
-Indexing .pio/build/d1_mini_stepper/libbfc/libreef_core.a
+Generating LD script .pio/build/d1_mini_stepper/ld/local.eagle.app.v6.common.ld
+Compiling .pio/build/d1_mini_stepper/lib63d/SPI/SPI.cpp.o
+Compiling .pio/build/d1_mini_stepper/libbd8/SoftwareSerial/SoftwareSerial.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/CHOPCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/COOLCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/DRVCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/DRVCTRL.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/DRVSTATUS.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/DRV_CONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/DRV_STATUS.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/ENCMODE.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/GCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/IHOLD_IRUN.cpp.o
+Archiving .pio/build/d1_mini_stepper/lib63d/libSPI.a
+Indexing .pio/build/d1_mini_stepper/lib63d/libSPI.a
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/PWMCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/RAMP_STAT.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/SERIAL_SWITCH.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/SGCSCONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/SHORT_CONF.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/SMARTEN.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/SW_MODE.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/SW_SPI.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC2130Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC2160Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC2208Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC2209Stepper.cpp.o
+Archiving .pio/build/d1_mini_stepper/libbd8/libSoftwareSerial.a
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC2660Stepper.cpp.o
+Indexing .pio/build/d1_mini_stepper/libbd8/libSoftwareSerial.a
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC5130Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMC5160Stepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/TMCStepper.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/bcm2835_spi.cpp.o
+Compiling .pio/build/d1_mini_stepper/libd48/TMCStepper/source/bcm2835_stream.cpp.o
+Compiling .pio/build/d1_mini_stepper/lib663/reef_core/reef_core/motion_planner.c.o
+Archiving .pio/build/d1_mini_stepper/lib663/libreef_core.a
+Indexing .pio/build/d1_mini_stepper/lib663/libreef_core.a
+Compiling .pio/build/d1_mini_stepper/lib137/reef_app/reef_app/cli.c.o
+Compiling .pio/build/d1_mini_stepper/lib137/reef_app/reef_app/controller.c.o
+Archiving .pio/build/d1_mini_stepper/libFrameworkArduinoVariant.a
+Indexing .pio/build/d1_mini_stepper/libFrameworkArduinoVariant.a
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Crypto.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Esp-frag.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Esp-version.cpp.o
+Archiving .pio/build/d1_mini_stepper/lib137/libreef_app.a
+Indexing .pio/build/d1_mini_stepper/lib137/libreef_app.a
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Esp.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/FS.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/FSnoop.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/LwipDhcpServer-NonOS.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/LwipDhcpServer.cpp.o
+Archiving .pio/build/d1_mini_stepper/libd48/libTMCStepper.a
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/LwipIntf.cpp.o
+Indexing .pio/build/d1_mini_stepper/libd48/libTMCStepper.a
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/LwipIntfCB.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Schedule.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/StackThunk.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/StreamSend.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/TypeConversion.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/Updater.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/abi.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/aes_unwrap.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/cont.S.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/cont_util.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_app_entry_noextra4k.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_eboot_command.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_features.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_flash_quirks.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_flash_utils.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_i2s.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_main.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_non32xfer.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_noniso.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_phy.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_postmortem.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_si2c.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_sigma_delta.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_spi_utils.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_timer.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_vm.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_waveform_phase.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_waveform_pwm.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_wiring.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_wiring_analog.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_wiring_digital.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_wiring_pulse.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_wiring_pwm.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/core_esp8266_wiring_shift.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/crc32.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/debug.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/exc-c-wrapper-handler.S.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/exc-sethandler.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/flash_hal.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/gdb_hooks.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/heap.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/hwdt_app_entry.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/libb64/cdecode.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/libb64/cencode.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/libc_replacements.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/mmu_iram.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/reboot_uart_dwnld.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/spiffs/spiffs_cache.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/spiffs/spiffs_check.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/spiffs/spiffs_gc.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/spiffs/spiffs_hydrogen.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/spiffs/spiffs_nucleus.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/spiffs_api.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/sqrt32.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/stdlib_noniso.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/time.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/uart.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/umm_malloc/umm_info.c.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/umm_malloc/umm_integrity.c.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/umm_malloc/umm_local.c.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/umm_malloc/umm_malloc.cpp.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/umm_malloc/umm_poison.c.o
+Compiling .pio/build/d1_mini_stepper/FrameworkArduino/wpa2_eap_patch.cpp.o
+Archiving .pio/build/d1_mini_stepper/libFrameworkArduino.a
+Indexing .pio/build/d1_mini_stepper/libFrameworkArduino.a
 Linking .pio/build/d1_mini_stepper/firmware.elf
 Retrieving maximum program size .pio/build/d1_mini_stepper/firmware.elf
 Checking size .pio/build/d1_mini_stepper/firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
-RAM:   [=====     ]  54.7% (used 44792 bytes from 81920 bytes)
-Flash: [===       ]  27.0% (used 282127 bytes from 1044464 bytes)
+RAM:   [=====     ]  55.0% (used 45052 bytes from 81920 bytes)
+Flash: [===       ]  27.1% (used 282763 bytes from 1044464 bytes)
 Building .pio/build/d1_mini_stepper/firmware.bin
 ./pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:54: SyntaxWarning: invalid escape sequence '\s'
   words = re.split('\s+', line)
 ./pio_core/packages/framework-arduinoespressif8266/tools/elf2bin.py:73: SyntaxWarning: invalid escape sequence '\s'
   words = re.split('\s+', line)
 Creating BIN file ".pio/build/d1_mini_stepper/firmware.bin" using "./pio_core/packages/framework-arduinoespressif8266/bootloaders/eboot/eboot.elf" and ".pio/build/d1_mini_stepper/firmware.elf"
-========================= [SUCCESS] Took 5.24 seconds =========================
+========================= [SUCCESS] Took 21.80 seconds =========================
 
 Environment      Status    Duration
 ---------------  --------  ------------
-d1_mini_stepper  SUCCESS   00:00:05.241
-========================= 1 succeeded in 00:00:05.241 =========================
+d1_mini_stepper  SUCCESS   00:00:21.801
+========================= 1 succeeded in 00:00:21.801 =========================

@@ -61,8 +61,13 @@ static ReefStop measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m,
         if (hw->abort_pending()) return REEF_ABORT;
         if (hw->timed_out() || elapsed >= b->plan.timeout_us) return REEF_TIME_LIMIT;
         if (!received) return REEF_DRIVER_FAULT;
-        /* Ignore replies spanning end of motion, not evidence of contact. */
-        if (!hw->active()) break;
+        /* A reply spanning the hard pulse cutoff is not valid evidence
+           of contact. Keep it as diagnostic data only. */
+        if (!hw->active()) {
+            b->terminal_sample = (ReefSample){elapsed, first, last, sg, first >= gate};
+            b->terminal_sample_present = true;
+            break;
+        }
         bool settled = first >= gate;
         b->samples[b->used++] = (ReefSample){elapsed, first, last, sg, settled};
         if (sg > 510U || (sg & 1U)) return REEF_INVALID_SG;
@@ -118,6 +123,7 @@ ReefStop reef_run(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m) {
     bool permission = b->allow_seek;
     b->allow_seek = false;
     b->used = b->valid = b->sent = b->startup_samples = b->startup_zero = 0;
+    b->terminal_sample_present = false;
     b->low_count = 0;
     b->first_low_step = b->decision_step = 0;
     b->first_low_us = b->decision_us = b->disabled_us = 0;

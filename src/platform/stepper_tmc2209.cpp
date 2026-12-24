@@ -10,7 +10,7 @@ constexpr uint32_t ENN = 1U << REEF_STEPPER_ENN_GPIO;
 constexpr uint32_t STEP = 1U << REEF_STEPPER_STEP_GPIO;
 SoftwareSerial bus(REEF_TMC_UART_RX_GPIO, REEF_TMC_UART_TX_GPIO);
 TMC2209Stepper driver(&bus, REEF_TMC_RSENSE_OHM, REEF_TMC_ADDRESS);
-ReefDriverReport report = {0, 0, 0, "boot"};
+ReefDriverReport report = {0, 0, 0, "boot", 0, false};
 
 /* Only the timer touches STEP during a move. Its table is in static DRAM. */
 const uint16_t *volatile table = nullptr;
@@ -62,20 +62,40 @@ bool healthy() {
     if (driver.CRCerror || !report.status || (report.status & 0x3fU)) return false;
     report.stage = "GSTAT";
     report.gstat = driver.GSTAT();
-    if (driver.CRCerror || (report.gstat & 6U)) return false;
+    if (driver.CRCerror || (report.gstat & 7U)) return false;
     report.stage = "OK";
     return true;
 }
 
 bool configure(uint8_t threshold, uint16_t current_ma) {
     halt();
-    report = {0, 0, 0, "current"};
+    report = {0, 0, 0, "current", 0, false};
     if (current_ma < REEF_CURRENT_MIN || current_ma > REEF_CURRENT_MAX) return false;
     report.stage = "IOIN";
     report.ioin = driver.IOIN();
     if (driver.CRCerror || (report.ioin >> 24) != 0x21U) return false;
     report.stage = "ENN/STEP";
     if (!(report.ioin & 1U) || (report.ioin & 0x80U)) return false;
+    // A power-on reset flag may be present before initialization.
+    // Never clear a driver fault. Establish an explicitly clear reset
+    // baseline *before* writing the motion configuration, then reject
+    // any reset occurring during configuration or motion.
+    report.stage = "GSTAT-before";
+    report.gstat = driver.GSTAT();
+    if (driver.CRCerror || (report.gstat & 6U)) return false;
+    if (report.gstat & 1U) {
+        report.stage = "GSTAT-clear-IFCNT";
+        const uint8_t clear_before = driver.IFCNT();
+        if (driver.CRCerror) return false;
+        // TMCStepper 0.7.3 GSTAT(uint8_t) writes 0b111 regardless of
+        // argument. We only call it after checking that fault bits are 0.
+        driver.GSTAT(1);
+        const uint8_t clear_after = driver.IFCNT();
+        if (driver.CRCerror || (uint8_t)(clear_after-clear_before) != 1U) return false;
+        report.stage = "GSTAT-clear-verify";
+        report.gstat = driver.GSTAT();
+        if (driver.CRCerror || (report.gstat & 7U)) return false;
+    }
     report.stage = "IFCNT-before";
     const uint8_t before = driver.IFCNT();
     if (driver.CRCerror) return false;
@@ -110,6 +130,17 @@ bool start(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeou
     if (!ticks || !count || count > REEF_PROBE_MAX || !timeout_us ||
         timeout_us > 4250000U || abort_pending()) return false;
     digitalWrite(REEF_STEPPER_DIR_GPIO, positive ? HIGH : LOW);
+    // Verify actual pin state at the driver while outputs are disabled.
+    // IOIN bit 9: DIR, bit 7: STEP, bit 0: ENN.
+    report.stage = "DIR-verify";
+    report.start_ioin = driver.IOIN();
+    report.start_ioin_valid = !driver.CRCerror && (report.start_ioin >> 24)==0x21U;
+    if (!report.start_ioin_valid || !(report.start_ioin & 1U) ||
+        (report.start_ioin & 0x80U) || ((report.start_ioin & 0x200U)!=0) != positive)
+        return false;
+    report.stage = "GSTAT-prestart";
+    report.gstat = driver.GSTAT();
+    if (driver.CRCerror || (report.gstat & 7U) || abort_pending()) return false;
     digitalWrite(REEF_STEPPER_ENN_GPIO, LOW);
     delay(5);
     if (abort_pending()) { halt(); return false; }

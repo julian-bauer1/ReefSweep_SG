@@ -1,10 +1,44 @@
-# ReefSweep MINI V5 · StallGuard-Prüfstand 1.0.1
+# ReefSweep MINI V5 · StallGuard-Prüfstand 1.0.2
 
 Separate Prüfstandsfirmware für Wemos D1 mini ESP8266, WANGCL TMC2209, NEMA11.
 Gleiche Projektstruktur / Pinbelegung wie 1.0.0, kein WLAN, keine App,
 kein Auto-Home, kein EEPROM. Automatische Testserie nur nach explizitem START am PC. **Nur trockener,
 beaufsichtigter Prüfstand.** Geänderte Firmware noch nicht am echten Motor
 validiert. Ziel ist eine kontrollierte, wiederholbare Anschlagabschaltung.
+
+## Diagnose-Update 1.0.2 nach vier Gegenrichtungs-Logs
+
+- GSTAT.reset vor Konfiguration explizit löschen (nur wenn keine anderen
+  Fehlerbits gesetzt sind), Schreibbestätigung/Readback prüfen und danach
+  jeden neuen Reset während Konfiguration oder am Fahrtende als Fehler behandeln.
+  Eine TMCStepper-Eigenheit: GSTAT(uint8_t) schreibt immer 0b111.
+- Tatsächlichen DIR-Pegel (IOIN Bit 9), ENN und STEP vor Motorfreigabe
+  auslesen und prüfen. start_IOIN/start_DIR im Log.
+- UART-Antwort, die über die Wegabschaltung hinaus eintrifft, separat als
+  terminal_sample protokollieren (diagnostic_only=1); sie bleibt ausdrücklich
+  kein SG-Erfolg und darf keine weitere Bewegung auslösen.
+- Keine Änderung von Strom, Rampen, SG-Schwellen, 5 ms Enable-Verzögerung
+  oder Weg- und Zeitgrenzen; keine zusätzliche Haltekraft. Das macht die
+  Diagnose mit bisherigen Logs vergleichbar.
+- Fixes kompiliert und Logik simuliert; tatsächliche TMC-Registertransaktionen
+  und Mechanik nur am realen Prüfstand verifizierbar. Der Treiber-Reset und
+  die DIR-Fehlermeldungen sind neue Abbruchbedingungen, keine bestätigte
+  Ursache der beobachteten Fehler.
+
+### Aktueller Fokus-Test (beide Richtungen je 5 × 800 pps)
+Skript erwartet jetzt Firmware 1.0.2:
+```bash
+bash scripts/build-flash.sh --port COM5 --no-monitor
+bash scripts/auto-stallguard.sh --port COM5 --span-deg 340 --start-deg 180 --direction=- --profile focus --repeats 5 --overrun-deg 10
+```
+Startwinkel tatsächlich messen und ggf. anpassen, Nocke stromlos setzen.
+Bei SG_ZERO am Referenzkontakt nur CONTACT eingeben, wenn sichtbar berührt.
+Bei verfrühtem Stopp keinen automatischen Grenzwert erweitern.
+Bei mechanischem Druck ohne unmittelbare Abschaltung Versorgung aus.
+Bei erneutem UART-Fehler Verdrahtung/VM prüfen; kein automatischer Retry.
+Der Focus-Modus testet 800 pps, lange Referenz und Freifahrt 1600 pps.
+Andere Profile weiterhin verfügbar. Die alte 1.0.0/1.0.1 Logikentwicklung
+unten dient der Dokumentation.
 
 ## 1 · Flashen (Windows / Git Bash)
 
@@ -26,7 +60,7 @@ Nach dem Upload öffnet das Skript den Monitor. Manuell:
 ```bash
 bash scripts/pio.sh device monitor -p COM5 -b 115200 --eol LF --echo
 ```
-Erwartet: SGbench 1.0.1, READY. Falls erste Zeile unleserlich/ungültig,
+Erwartet: SGbench 1.0.2, READY. Falls erste Zeile unleserlich/ungültig,
 auf READY warten, help einzeln von Hand eingeben. Keine Befehlsblöcke
 auf einmal einfügen. CH340 bei erneutem Portfehler: funktionierenden
 Treiber (3.7.2022.1, sofern der bei dir geholfen hat) im Geräte-Manager

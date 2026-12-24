@@ -35,6 +35,9 @@ void diagnostics() {
     const auto &r = reef_stepper_report();
     Serial.printf("stage=%s IOIN=0x%08lx DRV_STATUS=0x%08lx GSTAT=0x%02x\n",
                   r.stage, (unsigned long)r.ioin, (unsigned long)r.status, (unsigned)r.gstat);
+    if (r.start_ioin_valid)
+        Serial.printf("start_IOIN=0x%08lx start_DIR=%u\n",
+                      (unsigned long)r.start_ioin, (r.start_ioin & 0x200U) ? 1U : 0U);
 }
 
 void execute() {
@@ -81,6 +84,12 @@ void execute() {
             if (stop == REEF_BLOCKED)
                 Serial.println("No movement. Repeat check then clean free with same direction/pps/threshold; verify clear startup path and seek length.");
             else diagnostics();
+            if (bench.terminal_sample_present) {
+                const auto &s=bench.terminal_sample;
+                Serial.printf("terminal_sample_us=%lu terminal_first=%u terminal_last=%u terminal_sg=%u terminal_valid_range=%u diagnostic_only=1\n",
+                    (unsigned long)s.us,(unsigned)s.first,(unsigned)s.last,(unsigned)s.sg,
+                    (s.sg <= 510U && !(s.sg & 1U)) ? 1U : 0U);
+            }
             if (bench.used) Serial.println("time_us;step_before;step_after;SG_RESULT;phase");
             for (unsigned i=0; i<bench.used; ++i) {
                 const auto &s=bench.samples[i];

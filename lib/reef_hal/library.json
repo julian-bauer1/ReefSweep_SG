@@ -1,6 +1,6 @@
 {
   "name": "ReefHAL",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Bench hardware interface",
   "build": {
     "includeDir": "src"

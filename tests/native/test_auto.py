@@ -19,7 +19,7 @@ def fake_reply(stop, sent, limit, threshold=15):
 
 
 class Auto(unittest.TestCase):
-    def simulate(self, direction, fail=None):
+    def simulate(self, direction, fail=None, profile="mixed"):
         calls=[]; traces=[]; probes=0; released=None
         def command(cmd, require_ok=False):
             nonlocal probes,released
@@ -39,14 +39,15 @@ class Auto(unittest.TestCase):
             return fake_reply("SG_LOW",a.pulses(expected),n,int(th))
         if fail:
             with self.assertRaises(a.StopSeries):
-                a.run_series(command,traces.append,340,180,5,direction)
+                a.run_series(command,traces.append,340,180,5,direction,profile=profile)
             self.assertEqual(probes,fail)
         else:
-            a.run_series(command,traces.append,340,180,5,direction)
+            a.run_series(command,traces.append,340,180,5,direction,profile=profile)
             motions=[x.split() for x in calls if x.startswith("probe ")]
             self.assertEqual(len(motions),12)
             self.assertEqual(Counter((int(x[1])>0,x[2]) for x in motions),
-                             {(s,v):2 for s in (False,True) for v in ("800","1200","1600")})
+                             ({(s,"1600"):6 for s in (False,True)} if profile=="reference"
+                              else {(s,v):2 for s in (False,True) for v in ("800","1200","1600")}))
             self.assertEqual(sum(x.startswith("free ") for x in calls),8)
             self.assertTrue(traces[-1].startswith("SERIES COMPLETE"))
         return calls
@@ -58,6 +59,12 @@ class Auto(unittest.TestCase):
     def test_every_trial_failure_stops(self):
         for n in range(1,13):
             self.simulate(1,n)
+
+    def test_reference(self):
+        for d in (-1,1):
+            self.simulate(d,profile="reference")
+            for n in range(1,13):
+                self.simulate(d,n,profile="reference")
 
     def test_invalid_stops(self):
         for stop in ("PULSE_LIMIT","SG_ZERO","DRIVER_OR_UART_FAULT","TIME_LIMIT","ABORT"):
