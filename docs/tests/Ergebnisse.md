@@ -1,7 +1,8 @@
 # Befunde am trockenen Prüfstand
+[Messwerte 1.0.12 und Versuch 1.0.13](Rueckzug113.md)
 [Vergleich 1.0.12 und 1.0.11](Vergleich112.md)
 
-[Aktuelle Messreihe und 1.0.11](Claude.md)
+[Claude und 1.0.11](Claude.md)
 
 ## Versionsverlauf
 

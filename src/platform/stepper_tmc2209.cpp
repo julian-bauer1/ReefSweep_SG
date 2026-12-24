@@ -275,12 +275,13 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,
 }
 
 // A split has exactly two bounded legs. Only C keeps ENN asserted across the pause.
-enum class Leg { Normal, PauseOff, PauseOn, RestartOff, RestartOn };
+enum class Leg { Normal, PauseOff, PauseOn, RestartOff, RestartOn, HoldAtZero };
 static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
                     bool stopAtZero, bool &hit, Leg leg){
     hit=false;
     reef_init(&b);
     const bool retain=leg==Leg::PauseOn;
+    const bool onContact=leg==Leg::HoldAtZero;
     const bool resume=leg==Leg::RestartOn;
     const bool restart=resume || leg==Leg::RestartOff;
     if(holding!=resume || (ma!=200 && ma!=250 && ma!=300)) return false;
@@ -312,10 +313,12 @@ static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
         if(stopAtZero && running && !sg && first>=b.plan.plateau+REEF_MICROSTEPS){ hit=true; break; }
         yield();
     }
-    const bool keep=retain && ok && !hit && hold_end(true,true);
+    // A held reversal is allowed only at a plausible, settled SG stop.
+    const bool keep=ok && ((retain && !hit && hold_end(true,true)) ||
+        (onContact && hit && sent>=1360 && sent<=1496 && hold_end(false,true)));
     if(!keep) halt();
     b.sent=sent;
-    const bool valid=ok && (!retain || keep) && !expired && (hit || sent==b.plan.count)
+    const bool valid=ok && (!(retain || onContact) || keep) && !expired && (hit || sent==b.plan.count)
         && b.used && b.samples[b.used-1].settled && healthy() && !abort_pending()
         && !reefStats.bad && !reefStats.timeouts;
     if(!valid) halt();
@@ -331,6 +334,18 @@ bool reef_split_leg(ReefBench &b,bool powered,bool second,bool &hit){
                          : (powered?Leg::PauseOn:Leg::PauseOff);
     const bool ok=segment(b,second?-350:-1200,1200,250,true,hit,leg);
     if(!ok || (!second && hit)){halt();return false;}
+    return true;
+}
+
+bool reef_release_leg(ReefBench &b,bool powered,bool second,unsigned distance,bool &hit){
+    hit=false;
+    if(distance<128 || distance>256 || distance%32){halt();return false;}
+    const Leg leg=second ? (powered?Leg::RestartOn:Leg::RestartOff)
+                         : (powered?Leg::HoldAtZero:Leg::Normal);
+    const bool ok=segment(b,second?int(distance):-1528,1200,250,true,hit,leg);
+    const bool plausible=second ? (!hit && b.sent==distance)
+                                : (hit && b.sent>=1360 && b.sent<=1496);
+    if(!ok || !plausible){halt();return false;}
     return true;
 }
 

@@ -1,0 +1,2 @@
+label;note;expected;sent;diff;result
+abort;;;;;"SerialException(""could not open port 'COM9': FileNotFoundError(2, 'Das System kann die angegebene Datei nicht finden.', None, 2)"")"

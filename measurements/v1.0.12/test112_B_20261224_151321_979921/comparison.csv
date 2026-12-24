@@ -1,0 +1,2 @@
+mode;pause_before_restart_ms;expected_total;sent_total;diff;last_sg;result
+B;609;1400;1468;68;0;LATE

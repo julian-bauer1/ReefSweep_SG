@@ -1,0 +1,4 @@
+label;note;expected;sent;diff;result
+first_home;seek;1290;1363;73;OK
+final_C;total;1400;1469;69;LATE
+abort;;;;;RuntimeError('LATE - position unknown, no retry')

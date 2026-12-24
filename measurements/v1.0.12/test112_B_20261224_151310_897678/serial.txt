@@ -1,0 +1,2 @@
+mode=B pps=1200 ma=250 home=-1 centered=yes
+STOP SerialException("could not open port 'COM9': FileNotFoundError(2, 'Das System kann die angegebene Datei nicht finden.', None, 2)")

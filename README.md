@@ -1,28 +1,22 @@
-# ReefSweep MINI V5 · SGbench 1.0.12
+# ReefSweep MINI V5 · SGbench 1.0.13
 
-Drei einzelne Versuche am trockenen, befestigten 329°-Prüfstand mit D1 mini, TMC2209 R110 und 3200 Impulsen pro Umdrehung. Ziel ist der Vergleich des letzten Anfahrwegs zum Heimanschlag. Keine automatische Wegvermessung, keine Pumpenfreigabe. Der Hosttest verwendet simulierte Pins und Treiberantworten. Zielbuild und Motorversuch stehen aus.
+Ein beaufsichtigter Durchlauf vergleicht fünf Rückzugsweiten mit und ohne Haltestrom am Anschlag. Für den trockenen, befestigten 329°-Prüfstand mit D1 mini, TMC2209 R110 und 3200 Impulsen/U. Hostsimulation mit Treiberattrappe geprüft. ESP8266-Zielbuild und Hardwareversuch stehen aus.
 
-## Start in Git Bash
+## Start mit Git Bash auf COM5
 
-Vorausgesetzt sind PlatformIO CLI und Python mit pyserial. Seriellen Monitor schließen. Im Ordner mit platformio.ini arbeiten. COM9 bei Bedarf ersetzen. Vor **jedem** Lauf die Motorversorgung trennen, Nocke ohne Gewalt auf die Mittelmarkierung stellen, Hände und lose Teile entfernen und Motorversorgung wieder einschalten. Keine Zusatzlast, keine Fingerbremse. Lauf beaufsichtigen und Versorgung direkt abschaltbar halten. Bei unerwarteter Bewegung oder anhaltendem Druck Motorversorgung trennen. Strg+C ist kein Not-Aus.
+PlatformIO und Python mit pyserial werden benötigt. Monitor schließen. Ohne Pumpe, Wasser, Bremse oder Fingerkontakt testen. Bei getrennter Motorversorgung die Nocke einmal auf die Mittelmarkierung stellen. Anschläge prüfen, Hände und lose Teile vom Antrieb fernhalten. Versorgung einschalten und unmittelbar abschaltbar halten. Im Projektordner mit platformio.ini ausführen.
 
-**A** baut und flasht die Firmware und startet die Fahrt. Die bisherige Anwendung auf dem D1 mini wird überschrieben.
+    bash scripts/run113.sh --centered
 
-    bash scripts/run112.sh --port COM9 --mode A --centered --flash
+Der Befehl baut, überschreibt die Firmware auf COM5 und startet nach dem Flashen alle zehn Fälle ohne Rückfrage. Nicht zwischendurch von Hand zurückstellen. Bei falscher Richtung, anhaltendem Anschlag oder ungewohntem Geräusch Motorversorgung trennen. Strg+C ist kein Not-Aus.
 
-Endlage dokumentieren. Jeder Lauf endet nach der letzten Suche ohne automatischen Rückzug. Für B und C jeweils erneut mittig starten. Sie verwenden die bereits installierte Firmware.
+Ein Lauf erzeugt eine ZIP unter logs/test113_*.zip. Auch bei Abbruch diese ZIP aufbewahren. DONE 10/10 bedeutet vollständig gemessen. LATE von +41 bis +96 bleibt sichtbar und beendet diese Diagnose nicht. Am Ende fährt die Nocke 1400 Pulse vom Heimanschlag weg. Endlage und Geräusch separat notieren.
 
-    bash scripts/run112.sh --port COM9 --mode B --centered
-
-    bash scripts/run112.sh --port COM9 --mode C --centered
-
-Die Meldung LATE bedeutet, dass der SG-Stopp außerhalb des Prüffensters lag. Der Prozess liefert dann einen Fehlercode und speichert trotzdem die ZIP. Die Position bleibt unbekannt. Bei fehlendem Kontakt, falscher Richtung oder technischen Fehlern zuerst die Ursache klären. Die drei ZIP-Dateien liegen unter logs/. Bitte je Lauf Kontakt, Luftspalt und Geräusch separat vermerken.
-
-[Versuch und Befunde](docs/tests/Vergleich112.md) · [Laborbuch](docs/README.md) · [Messdaten](docs/Messdaten.md)
+[Messdaten 1.0.12 und Ablauf 1.0.13](docs/tests/Rueckzug113.md) · [Laborbuch](docs/README.md) · [Git](docs/Git.md)
 
 ## Offline prüfen
 
-    bash scripts/qa112.sh
+    bash scripts/qa113.sh
     bash scripts/build-flash.sh --build-only
 
-Für die Hosttests werden Bash, GCC, G++, Python 3 und die enthaltenen Rohdaten benötigt. Ältere Startskripte gehören zum jeweiligen früheren Firmwaretag.
+Erforderlich sind Bash, GCC, G++, Python 3 und die enthaltenen Messdaten. Der zweite Befehl benötigt PlatformIO. Historische Startskripte gehören zum passenden Firmwarestand.

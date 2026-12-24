@@ -15,7 +15,7 @@ bool invalid = false, cr = false;
 
 void help(){
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
-    Serial.println("Dry bench only. Use scripts/run112.sh. No motion without a command.");
+    Serial.println("Dry bench only. Use scripts/run113.sh. No motion without a command.");
 }
 
 void diagnostics() {
@@ -27,14 +27,14 @@ void diagnostics() {
                       (unsigned long)r.start_ioin, (r.start_ioin & 0x200U) ? 1U : 0U);
 }
 
-bool acknowledge(unsigned run,bool hold){
+bool acknowledge(unsigned run,bool hold,unsigned timeoutMs=2500){
     Serial.printf("NEXT %u\n",run);
     char expected[16];
     snprintf(expected,sizeof expected,"ACK %u\n",run);
     uint32_t t=millis();
     for(const char *p=expected;*p;p++){
         while(!Serial.available()){
-            if(millis()-t>2500 || (hold && !reef_holding()))return false;
+            if(millis()-t>timeoutMs || (hold && !reef_holding()))return false;
             delay(1);
         }
         if(Serial.read()!=*p) return false;
@@ -97,11 +97,13 @@ void drive(int delta,unsigned pps,unsigned ma,bool seek){
     Serial.println("READY");
 }
 // No automatic restart after lost USB. The independent hold timer cuts power at 3 s.
-void split(bool powered){
+void split(bool powered,unsigned distance=0){
     const auto *hw=reef_stepper_hal();
     reefStats={};
     bool hit=false;
-    bool ok=reef_split_leg(bench,powered,false,hit);
+    const unsigned dwell=distance?350:600;
+    bool ok=distance?reef_release_leg(bench,powered,false,distance,hit)
+                    :reef_split_leg(bench,powered,false,hit);
     const uint32_t pauseStart=millis();
     for(unsigned leg=0;leg<2;++leg){
         const int phase=reef_phase();
@@ -116,14 +118,15 @@ void split(bool powered){
         Serial.printf("MSCNT %d\n",phase);
         Serial.printf("END %s sent=%u\n",!ok?"FAIL":hit?"STOP":"OK",bench.sent);
         if(!ok || leg) break;
-        if(!acknowledge(0,powered)){ok=false;break;}
-        while(millis()-pauseStart<600U && !Serial.available() && powered==reef_holding()) delay(1);
+        if(!acknowledge(0,powered,distance?500:2500)){ok=false;break;}
+        while(millis()-pauseStart<dwell && !Serial.available() && powered==reef_holding()) delay(1);
         const int phase2=reef_phase();
         const unsigned elapsed=millis()-pauseStart;
-        if(elapsed>750U || phase2!=phase || powered!=reef_holding() ||
+        if(elapsed>dwell+150U || phase2!=phase || powered!=reef_holding() ||
            reefStats.bad || reefStats.timeouts || Serial.available()){ok=false;break;}
         Serial.printf("PAUSE mode=%c ms=%u phase=%d\n",powered?'C':'B',elapsed,phase2);
-        ok=reef_split_leg(bench,powered,true,hit);
+        ok=distance?reef_release_leg(bench,powered,true,distance,hit)
+                   :reef_split_leg(bench,powered,true,hit);
     }
     hw->halt();
     if(!ok) Serial.println("FAIL SPLIT");
@@ -135,6 +138,16 @@ void execute(){
     if(!invalid && bench.checked && !Serial.available() &&
        (!strcmp(line,"split B") || !strcmp(line,"split C"))){
         split(line[6]=='C'); return;
+    }
+    if(!invalid && bench.checked && !Serial.available() && !strncmp(line,"release ",8)){
+        for(unsigned n=128;n<=256;n+=32){
+            for(char mode : "BC"){
+                if(!mode) break;
+                char cmd[24];
+                snprintf(cmd,sizeof(cmd),"release %c %u",mode,n);
+                if(!strcmp(line,cmd)){split(mode=='C',n);return;}
+            }
+        }
     }
     const bool seek=!strncmp(line,"seek ",5);
     if(!invalid && bench.checked && !Serial.available() &&

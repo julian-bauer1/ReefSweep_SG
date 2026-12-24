@@ -17,6 +17,7 @@ struct GPIO {
     void operator=(unsigned mask){
         if(set && (mask&(1u<<14))){
             assert(enabled());
+            if(positive() && pos==-64 && thresholdPos==-64)pos=0;
             pos+=positive()?1:-1;
             ++steps;
         }
