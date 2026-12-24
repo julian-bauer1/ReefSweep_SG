@@ -55,9 +55,15 @@ class Bench:
             raise RuntimeError('move failed: ' + ' | '.join(out[-3:]))
         self.phase = self.read_phase(out)
         moved = (self.phase - before) % 1024
-        for sense in (1, -1):
-            if moved == sense * delta * 16 % 1024 and moved != -sense * delta * 16 % 1024:
-                self.sense = sense
+        if self.sense is None:
+            # the first move may also snap the counter onto the 16 microstep
+            # grid (up to 15 extra), so compare with a tolerance
+            for sense in (1, -1):
+                off = (moved - sense * delta * 16) % 1024
+                if min(off, 1024 - off) <= 16:
+                    self.sense = sense
+            if self.sense is None:
+                raise RuntimeError(f'unexpected MSCNT {before} -> {self.phase}')
         self.step += 1
         samples = [tuple(map(int, s.split(';')[1:])) for s in out if s.startswith('S;')]
         for s in samples:
