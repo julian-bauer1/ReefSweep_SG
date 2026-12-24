@@ -1,0 +1,16 @@
+{
+  "name": "ReefApp",
+  "version": "1.0.0",
+  "description": "SGbench command parser and test controller",
+  "build": {
+    "includeDir": "src"
+  },
+  "dependencies": [
+    {
+      "name": "ReefCore"
+    },
+    {
+      "name": "ReefHAL"
+    }
+  ]
+}
