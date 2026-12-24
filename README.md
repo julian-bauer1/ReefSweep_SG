@@ -32,3 +32,7 @@ Alternativ minus statt plus, vorher neu ausrichten. Eingabe 360 am PC startet ge
 ## Entwicklung
 
 Für neue Tests und Auswertung siehe docs/README.md. Hosttests unter Linux mit bash scripts/qa109.sh. Im Betrieb ausschließlich test109.sh nutzen. Ältere Skripte und Module bleiben für Regressionstests im Baum.
+
+## Projektarchiv
+
+[Laborbuch](docs/README.md) · [GitHub und Versionshistorie](docs/Git.md) · [Messdatenindex](measurements/index.csv) · [Hinweise für Analyseagenten](AGENTS.md)

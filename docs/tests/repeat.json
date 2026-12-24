@@ -1,0 +1,187 @@
+{
+  "v1.0.7": {
+    "count": 20,
+    "mean": 54.75,
+    "rows": [
+      {
+        "session": "cal107_20261224_093723",
+        "run": 15,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 58
+      },
+      {
+        "session": "cal107_20261224_093723",
+        "run": 17,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 69
+      },
+      {
+        "session": "cal107_20261224_093723",
+        "run": 19,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 60
+      },
+      {
+        "session": "cal107_20261224_093723",
+        "run": 21,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 69
+      },
+      {
+        "session": "cal107_20261224_093723",
+        "run": 23,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "cal107_20261224_093831",
+        "run": 15,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "cal107_20261224_093831",
+        "run": 17,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 70
+      },
+      {
+        "session": "cal107_20261224_093831",
+        "run": 19,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 48
+      },
+      {
+        "session": "cal107_20261224_093831",
+        "run": 21,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 7
+      },
+      {
+        "session": "cal107_20261224_093831",
+        "run": 23,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 7
+      },
+      {
+        "session": "cal107_20261224_094029",
+        "run": 15,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 70
+      },
+      {
+        "session": "cal107_20261224_094029",
+        "run": 17,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "cal107_20261224_094029",
+        "run": 19,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 69
+      },
+      {
+        "session": "cal107_20261224_094029",
+        "run": 21,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "cal107_20261224_094029",
+        "run": 23,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 69
+      },
+      {
+        "session": "cal107_20261224_094238",
+        "run": 15,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 7
+      },
+      {
+        "session": "cal107_20261224_094238",
+        "run": 17,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "cal107_20261224_094238",
+        "run": 19,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 69
+      },
+      {
+        "session": "cal107_20261224_094238",
+        "run": 21,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "cal107_20261224_094238",
+        "run": 23,
+        "pps": 1200,
+        "direction": "+",
+        "extra": 69
+      }
+    ]
+  },
+  "v1.0.8": {
+    "count": 4,
+    "mean": 61.5,
+    "rows": [
+      {
+        "session": "test108_20261224_100007",
+        "run": 2,
+        "pps": 1200,
+        "direction": "-",
+        "extra": 69
+      },
+      {
+        "session": "test108_20261224_100007",
+        "run": 4,
+        "pps": 1200,
+        "direction": "-",
+        "extra": 59
+      },
+      {
+        "session": "test108_20261224_100007",
+        "run": 2,
+        "pps": 1600,
+        "direction": "+",
+        "extra": 59
+      },
+      {
+        "session": "test108_20261224_100007",
+        "run": 4,
+        "pps": 1600,
+        "direction": "+",
+        "extra": 59
+      }
+    ]
+  },
+  "v1.0.9": {
+    "count": 0,
+    "mean": null,
+    "rows": []
+  }
+}

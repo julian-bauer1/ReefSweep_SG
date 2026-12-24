@@ -1,0 +1,15 @@
+{
+  "neg": 2923,
+  "pos": 2922,
+  "sg_neg": 7,
+  "sg_pos": 13,
+  "pps": 1200,
+  "hold": 1,
+  "score": 17,
+  "firmware": "1.0.6",
+  "quick": true,
+  "current_ma": 300,
+  "microsteps": 16,
+  "status": "BENCH_CANDIDATE",
+  "pulses_per_turn": 3200
+}

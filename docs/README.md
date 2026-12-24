@@ -1,0 +1,13 @@
+# ReefSweep · Laborbuch
+
+Ziel ist die wiederholbare Referenzierung einer Dreheinheit mit unbekannter Pumpenlast. Bisher liegen Versuche am trockenen Nockenprüfstand vor. Der nächste Schritt ist die Unterscheidung zwischen Reibung, echter Blockade und Anschlag. Eine bereits kalibrierte Position darf bei unplausibler Fahrt nicht stillschweigend übernommen werden.
+
+- [Versuchsstände und Befunde](tests/Ergebnisse.md)
+- [Messdaten und Auswertung](Messdaten.md)
+- [Elektronik und mechanische Änderungen](Hardware.md)
+- [Nächster Versuch und Abnahmekriterien](tests/Plan.md)
+- [Vorlage für eine Sitzung](tests/Vorlage.md)
+- [Git-Historie und GitHub](Git.md)
+- [Erste Schritte und Flashen](../README.md)
+
+Stand der Belege: v1.0.8 teilweise getestet. v1.0.9 kompiliert und am Host simuliert. Kein Nachweis an der realen Pumpe. Kein Ersatz für eine unabhängige Positionsmessung.

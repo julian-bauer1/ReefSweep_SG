@@ -1,0 +1,40 @@
+SGbench auto focus r4 / firmware 1.0.1 2026-12-23T21:22:14.106322 args={'port': 'COM5', 'span_deg': 340.0, 'start_deg': 180.0, 'tolerance_deg': 5, 'cross_tolerance_deg': 12, 'direction': '-', 'profile': 'focus', 'overrun_deg': 10.0, 'repeats': 5, 'log': None}
+> help
+ReefSweep MINI V5 / SGbench 1.0.1 | D1 mini | outputs disabled
+Dry bench only. No auto-home. Use LF. Send ONE line, then wait for READY.
+check  |  free <signed_steps> <pps> <threshold>  |  seek <same format>
+probe <signed_steps> <800|1200|1600> <threshold> | supervised auto script only; check before each probe
+settings | current <200..300, step 25> | ramp <100|200|300|400> | confirm <1|2>
+Free <=800 pulses, seek <=240 pulses. Seek requires clean free with identical direction/pps/threshold/settings.
+WARNING: startup has a bounded SG blanking zone. Verify clear path before each move.
+TMC address 0, 19200 baud. Verify sense resistors.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> current 300
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> ramp 200
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> confirm 1
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+REFERENCE initial direction=-1
+EXPECT 180.00deg; window=1467..1732; pps=1600 SGTHRS=15
+> check
+Check failed. Outputs disabled.
+stage=IOIN IOIN=0x00000000 DRV_STATUS=0x00000000 GSTAT=0x00
+READY
+
+SUMMARY (SG candidates; physical contact not measured)
+Recovery attempts=0/50
+SERIES ABORTED: StopSeries: UART check failed
+No further automatic motion. Switch power off, verify cam position before restarting.
+Log: logs\sgbench_auto_20261223_212210.txt

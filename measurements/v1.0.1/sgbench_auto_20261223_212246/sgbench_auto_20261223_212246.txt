@@ -1,0 +1,98 @@
+SGbench auto focus r4 / firmware 1.0.1 2026-12-23T21:22:49.948597 args={'port': 'COM5', 'span_deg': 340.0, 'start_deg': 180.0, 'tolerance_deg': 5, 'cross_tolerance_deg': 12, 'direction': '-', 'profile': 'focus', 'overrun_deg': 10.0, 'repeats': 5, 'log': None}
+> help
+ReefSweep MINI V5 / SGbench 1.0.1 | D1 mini | outputs disabled
+Dry bench only. No auto-home. Use LF. Send ONE line, then wait for READY.
+check  |  free <signed_steps> <pps> <threshold>  |  seek <same format>
+probe <signed_steps> <800|1200|1600> <threshold> | supervised auto script only; check before each probe
+settings | current <200..300, step 25> | ramp <100|200|300|400> | confirm <1|2>
+Free <=800 pulses, seek <=240 pulses. Seek requires clean free with identical direction/pps/threshold/settings.
+WARNING: startup has a bounded SG blanking zone. Verify clear path before each move.
+TMC address 0, 19200 baud. Verify sense resistors.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> current 300
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> ramp 200
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> confirm 1
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+REFERENCE initial direction=-1
+EXPECT 180.00deg; window=1467..1732; pps=1600 SGTHRS=15
+> check
+UART OK. Outputs disabled.
+stage=OK IOIN=0x21000051 DRV_STATUS=0xc0040000 GSTAT=0x01
+READY
+> probe -1733 1600 15
+stop=SG_ZERO completed=648 limit=1733 valid=19 free_min=0 next_seek=blocked
+gate=112 startup_samples=12 startup_zero=0 current_ma=300 ramp=200 confirm=1 threshold=15 baseline_min=0
+first_low_us=476419 first_low_step=648 decision_us=476419 decision_step=648 disabled_us=476425 extra_after_decision=0
+stage=OK IOIN=0x21000051 DRV_STATUS=0x40080000 GSTAT=0x01
+time_us;step_before;step_after;SG_RESULT;phase
+46404;16;20;2;START
+55175;20;25;34;START
+63953;25;31;34;START
+72727;31;37;34;START
+81492;37;44;32;START
+90267;44;52;32;START
+99047;52;60;26;START
+107819;60;70;26;START
+116595;70;81;38;START
+125380;81;93;38;START
+134153;93;106;64;START
+142923;106;120;62;START
+151710;120;134;46;RUN
+160484;134;148;50;RUN
+169265;148;162;72;RUN
+178033;162;175;62;RUN
+186814;175;189;62;RUN
+195591;189;203;46;RUN
+204370;203;217;52;RUN
+213195;217;231;74;RUN
+221963;231;245;64;RUN
+230734;245;259;48;RUN
+239505;259;273;52;RUN
+248263;273;287;52;RUN
+257047;287;300;72;RUN
+265835;300;314;62;RUN
+274612;314;328;46;RUN
+283403;328;342;54;RUN
+292179;342;356;72;RUN
+301417;356;371;62;RUN
+310206;371;385;46;RUN
+318980;385;398;46;RUN
+327764;398;412;54;RUN
+336555;412;426;72;RUN
+345332;426;440;62;RUN
+354123;440;454;46;RUN
+362881;454;468;52;RUN
+371652;468;482;72;RUN
+380439;482;496;64;RUN
+388215;496;508;64;RUN
+397003;508;522;48;RUN
+405784;522;536;52;RUN
+414545;536;550;72;RUN
+423315;550;564;62;RUN
+432084;564;577;48;RUN
+440871;577;591;52;RUN
+449643;591;605;52;RUN
+458414;605;619;32;RUN
+467179;619;633;36;RUN
+476419;633;648;0;RUN
+READY
+RESULT outcome=EARLY reason=SG_ZERO sent=648 free_min=36 window_min=None final_sg=0
+
+SUMMARY (SG candidates; physical contact not measured)
+Recovery attempts=0/50
+SERIES ABORTED: StopSeries: Reference not established: EARLY
+No further automatic motion. Switch power off, verify cam position before restarting.
+Log: logs\sgbench_auto_20261223_212246.txt

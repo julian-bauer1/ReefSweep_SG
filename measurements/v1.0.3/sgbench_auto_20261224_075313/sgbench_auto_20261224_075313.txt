@@ -1,0 +1,153 @@
+SGbench auto 1.0.3 / firmware 1.0.3 expected 2026-12-24T07:53:26.104682 args={'port': 'COM5', 'span_deg': 340.0, 'start_deg': 180.0, 'tolerance_deg': 5, 'cross_tolerance_deg': 12, 'direction': '-', 'profile': 'calibrate', 'overrun_deg': 10, 'repeats': 3, 'log': None, 'speed': 800}
+> help
+ReefSweep MINI V5 / SGbench 1.0.3 | D1 mini | outputs disabled
+Dry bench only. No auto-home. Use LF. Send ONE line, then wait for READY.
+check  |  free <signed_steps> <pps> <threshold>  |  seek <same format>
+probe <signed_steps> <800|1200|1600> <threshold> | supervised auto script only; check before each probe
+settings | current <200..300, step 25> | ramp <100|200|300|400> | confirm <1|2>
+Free <=800 pulses, seek <=240 pulses. Seek requires clean free with identical direction/pps/threshold/settings.
+WARNING: startup has a bounded SG blanking zone. Verify clear path before each move.
+TMC address 0, 19200 baud. Verify sense resistors.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> current 300
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> ramp 200
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+> confirm 1
+Setting changed. Repeat check.
+current=300 mA RMS requested; ramp=200 pps/fullstep; confirm=1; outputs=disabled
+checked=no next_seek=blocked
+READY
+INIT DIR=-1 pps=1600 SGTHRS=15
+> check
+UART OK. Outputs disabled.
+stage=OK IOIN=0x21000051 DRV_STATUS=0xc0040000 GSTAT=0x00
+READY
+> probe -1733 1600 15
+stop=SG_ZERO completed=1452 limit=1733 valid=48 free_min=0 next_seek=blocked
+motion_delta=-1733 pps=1600 samples=108
+gate=112 startup_samples=12 startup_zero=0 current_ma=300 ramp=200 confirm=1 threshold=15 baseline_min=0
+first_low_us=985185 first_low_step=1452 decision_us=985185 decision_step=1452 disabled_us=985191 extra_after_decision=0
+stage=OK IOIN=0x21000051 DRV_STATUS=0x40080000 GSTAT=0x00
+start_IOIN=0x21000051 start_DIR=0
+time_us;step_before;step_after;SG_RESULT;phase
+46417;16;20;4;START
+55218;20;26;4;START
+63989;26;31;10;START
+72769;31;37;10;START
+81547;37;44;10;START
+90315;44;52;24;START
+99083;52;60;24;START
+107857;60;70;50;START
+116638;70;81;50;START
+125414;81;93;48;START
+134190;93;106;38;START
+142961;106;120;52;START
+151739;120;134;70;RUN
+160632;134;148;70;RUN
+169406;148;162;60;RUN
+178190;162;176;46;RUN
+186954;176;190;54;RUN
+195720;190;203;72;RUN
+204497;203;217;62;RUN
+213269;217;231;46;RUN
+222040;231;245;52;RUN
+230818;245;259;52;RUN
+239595;259;273;72;RUN
+248347;273;287;62;RUN
+257107;287;301;46;RUN
+265889;301;314;52;RUN
+274661;314;328;74;RUN
+283435;328;342;64;RUN
+292194;342;356;48;RUN
+300961;356;370;48;RUN
+309752;370;384;54;RUN
+318529;384;398;72;RUN
+327321;398;412;62;RUN
+336117;412;426;46;RUN
+344897;426;439;54;RUN
+353669;439;453;72;RUN
+362440;453;467;72;RUN
+371214;467;481;62;RUN
+379998;481;495;46;RUN
+388782;495;509;52;RUN
+397566;509;523;74;RUN
+406350;523;537;64;RUN
+415141;537;551;46;RUN
+423909;551;564;52;RUN
+432697;564;578;52;RUN
+441477;578;592;74;RUN
+450251;592;606;64;RUN
+459024;606;620;46;RUN
+467797;620;634;52;RUN
+476571;634;648;72;RUN
+485345;648;662;62;RUN
+494129;662;676;62;RUN
+502913;676;689;46;RUN
+511707;689;703;54;RUN
+520465;703;717;72;RUN
+529241;717;731;62;RUN
+538017;731;745;46;RUN
+546808;745;759;54;RUN
+555585;759;773;72;RUN
+564357;773;787;72;RUN
+573134;787;801;64;RUN
+581918;801;814;46;RUN
+590702;814;828;52;RUN
+599947;828;843;74;RUN
+608725;843;857;64;RUN
+617499;857;871;48;RUN
+626265;871;885;52;RUN
+635083;885;899;52;RUN
+643848;899;912;74;RUN
+652606;912;926;62;RUN
+661393;926;940;48;RUN
+670161;940;954;52;RUN
+678945;954;968;72;RUN
+687733;968;982;62;RUN
+696507;982;996;62;RUN
+705269;996;1010;46;RUN
+714051;1010;1024;54;RUN
+722830;1024;1037;72;RUN
+731631;1037;1051;62;RUN
+740395;1051;1065;46;RUN
+749154;1065;1079;52;RUN
+757937;1079;1093;72;RUN
+766718;1093;1107;72;RUN
+775509;1107;1121;64;RUN
+784289;1121;1135;48;RUN
+792072;1135;1147;52;RUN
+800843;1147;1161;74;RUN
+809601;1161;1175;64;RUN
+818385;1175;1189;48;RUN
+827185;1189;1203;48;RUN
+835976;1203;1216;54;RUN
+844753;1216;1230;72;RUN
+853525;1230;1244;62;RUN
+862302;1244;1258;46;RUN
+871086;1258;1272;54;RUN
+879873;1272;1286;72;RUN
+888657;1286;1300;72;RUN
+897435;1300;1314;62;RUN
+906195;1314;1328;46;RUN
+914981;1328;1341;52;RUN
+923761;1341;1355;74;RUN
+932543;1355;1369;64;RUN
+941310;1369;1383;48;RUN
+950091;1383;1397;52;RUN
+958869;1397;1411;52;RUN
+967637;1411;1425;44;RUN
+976408;1425;1439;36;RUN
+985185;1439;1452;0;RUN
+READY
+SERIES ABORTED: StopSeries: Unexpected travel: 1452 outside [1467,1733)
+No further automatic motion. Switch power off, verify cam position before restarting.
+Log: logs\sgbench_auto_20261224_075313.txt
