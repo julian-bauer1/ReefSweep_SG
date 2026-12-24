@@ -15,7 +15,7 @@ bool invalid = false, cr = false;
 
 void help(){
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
-    Serial.println("Dry bench only. Use scripts/test109.sh. No auto-start.");
+    Serial.println("Dry bench only. Use scripts/run110.sh. No motion without a command.");
 }
 
 void diagnostics() {
@@ -49,11 +49,7 @@ void trial(const Trial &test){
         auto m=test.move(i);
         ReefStop reason=REEF_CONFIG_FAULT;
         reefStats={};
-        bool ok;
-        if(test.fast()){
-            reason=reef_run(&bench,hw,&m);
-            ok=reason==REEF_SG_ZERO || reason==REEF_SG_LOW;
-        }else ok=reef_cal_move(bench,m,i!=0,reason,test.fixed(i),0,test.ma);
+        bool ok=reef_cal_move(bench,m,i!=0,reason,test.fixed(i),0,test.ma);
         if(!ok)hw->halt();
         const char *fault=test.classify(i,reason,ok,bench.sent);
         if(reefStats.timeouts || reefStats.bad)fault="UART";
@@ -84,10 +80,34 @@ void trial(const Trial &test){
     reef_init(&bench);
     Serial.println("READY");
 }
+void drive(int delta,unsigned pps,unsigned ma,bool seek){
+    reefStats={};
+    bool hit=false;
+    const bool ok=reef_drive(bench,delta,pps,ma,seek,hit) && !reefStats.timeouts && !reefStats.bad;
+    reef_stepper_hal()->halt();
+    for(unsigned j=0;j<bench.used;j++){
+        const auto &p=bench.samples[j];
+        Serial.printf("S;%u;%u;%u;%u\n",p.first,p.last,p.sg,p.settled);
+        yield();
+    }
+    diagnostics();
+    Serial.printf("MSCNT %d\n",reef_phase());
+    Serial.printf("END %s sent=%u\n",!ok?"FAIL":hit?"STOP":"OK",bench.sent);
+    reef_init(&bench);
+    Serial.println("READY");
+}
 void execute(){
+    int delta=0; unsigned pps=0,ma=0; char extra=0;
+    const bool seek=!strncmp(line,"seek ",5);
+    if(!invalid && bench.checked && !Serial.available() &&
+       (seek || !strncmp(line,"drive ",6)) &&
+       sscanf(line+(seek?5:6),"%d %u %u%c",&delta,&pps,&ma,&extra)==3 &&
+       delta && delta>=-REEF_PROBE_MAX && delta<=REEF_PROBE_MAX){
+        drive(delta,pps,ma,seek); return;
+    }
     if(!invalid && bench.checked && !Serial.available() && !strncmp(line,"trial ",6)){
         const unsigned rates[]={800,1200,1600,2400,3200};
-        for(int d=-2;d<=2;d++)for(auto v:rates)for(unsigned a=200;a<=300;a+=50){
+        for(int d=-1;d<=1;d++)for(auto v:rates)for(unsigned a=200;a<=300;a+=50){
             Trial t{d,v,a};
             char cmd[32];
             snprintf(cmd,sizeof cmd,"trial %d %u %u",d,v,a);
@@ -102,6 +122,7 @@ void execute(){
         bench.checked=reef_check(&bench,reef_stepper_hal()) && !reefStats.timeouts && !reefStats.bad;
         Serial.println(bench.checked?"CHECK OK":"CHECK FAIL");
         diagnostics();
+        Serial.printf("MSCNT %d\n",reef_phase());
     }else Serial.println("INVALID");
     Serial.println("READY");
 }

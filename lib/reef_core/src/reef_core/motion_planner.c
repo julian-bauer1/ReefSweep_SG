@@ -4,7 +4,7 @@ bool reef_move_valid(const ReefMove *m) {
     if (!m || !m->threshold || !m->delta || (m->probe && m->seek)) return false;
     int max = m->probe ? REEF_PROBE_MAX : REEF_PULSE_MAX;
     if (m->delta < -max || m->delta > max) return false;
-    if (m->probe && !(m->pps==3200 && (m->delta==3200 || m->delta==-3200) && m->threshold==42) && (m->pps != 800 && m->pps != 1200 && m->pps != 1600)) return false;
+    if (m->probe && (m->pps != 800 && m->pps != 1200 && m->pps != 1600)) return false;
     if (m->seek && (m->delta < -REEF_SEEK_MAX || m->delta > REEF_SEEK_MAX)) return false;
     switch (m->pps) {
         case 400: case 800: case 1200: case 1600: return true;

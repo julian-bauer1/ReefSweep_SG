@@ -1,38 +1,49 @@
-# ReefSweep MINI V5 · SGbench 1.0.9
+# SGbench 1.0.10: Weg messen und Langzeittest
 
-Versuchsfirmware für den trockenen Nockenprüfstand. D1 mini ESP8266, WANGCL TMC2209 R110 und NEMA11 im Direktantrieb, 3200 Impulse je Umdrehung, mechanisch etwa 329° frei. Kein automatischer Start. Keine Freigabe für eine Pumpe. Der Hardwaretest dieser Version steht aus.
+    bash scripts/run110.sh --port COM5
 
-## Start mit Git Bash
+Keine Tastatureingabe. Bremsphasen werden angesagt (--no-load lässt sie weg, --cycles N Runden ohne Last).
+Finger nur seitlich an die Nocke, nie zwischen Nocke und Anschlag. 12 V erreichbar, Strg+C bricht ab.
 
-Seriellen Monitor schließen. Motorversorgung zum Flashen aus. Rückspeisung zwischen externer 5-V-Versorgung und USB vermeiden. Motorstecker nur spannungsfrei ändern.
+---
+
+# SGbench 1.0.9: Anschlag-Referenz, ohne Eingaben
+
+    bash scripts/run109.sh --port COM5
+
+Baut, flasht und testet am trockenen Prüfstand (329°, 3200 Pulse/U). Keine Rückfragen. Optionen: --home 1 (andere Seite), --ma 200|250|300, --cycles N.
+Die erste Referenzfahrt kann bis zu ca. 3 s gegen den Anschlag rattern. Hände weg, 12 V erreichbar. Strg+C bricht ab.
+Ohne Sensor wird die Position nicht geprüft. test108.sh passt nur zu Firmware 1.0.8.
+
+---
+
+# ReefSweep SGbench 1.0.8 · Vergleich am trockenen Prüfstand
+
+Nur für den offenen, fest montierten 1.0.7-Prüfstand, D1 mini, TMC2209 R110 und Direktantrieb mit 3200 Impulsen/U, ca. 329° nutzbarem Weg. Keine Pumpe, kein Wasser. Aufsicht und unmittelbar erreichbare Trennung der Motorversorgung. Hände und lose Teile vom Antrieb fernhalten. Keine Last durch Festhalten oder absichtliches Verklemmen. Bei Knacken, anhaltendem Druck, Erwärmung oder falscher Bewegung sofort Motorversorgung trennen. Strg+C fordert Abbruch über USB an, ist kein Not-Aus. USB-Ausfall kann die aktuelle Teilfahrt bis zum Limit zulassen. Keine Motorstecker unter Spannung ändern.
+
+## Git Bash
+
+Neuer Ordner, Monitor schließen. Im entpackten Ordner mit platformio.ini ausführen.
 
     bash scripts/build-flash.sh --port COM5 --no-monitor
-    bash scripts/test109.sh --port COM5 --phases AC
+    bash scripts/test108.sh --port COM5
 
-Vor jedem w grob mittig ausrichten (etwa ±25°), Hände weg, 12 V bereit. Mechanik fest montieren und Motorversorgung direkt abschaltbar halten. Bei Knacken, unerwartetem Druck oder falscher Bewegung sofort trennen. Strg+C über USB ist kein Not-Aus. USB-Ausfall kann die aktuelle Teilfahrt bis zur Pulsgrenze weiterlaufen lassen.
+Plan ohne Portzugriff mit --list ansehen. Mit --phases AC nur die beiden Phasen ohne Bremse fahren, mit --phases BD die beiden mit Bremse. Im Gesamtlauf die Bremse vor C entfernen und vor D wieder anbringen. Ohne geeignete Bremse nur AC testen. Nach Boot keine Bewegung. Firmware nimmt nur das Prüfprotokoll der 1.0.8 an. Alte Skripte und Module sind für Regressionstests enthalten.
 
-A bewegt ab Mitte +72°, zur Mitte, −72°, zur Mitte. Sieben Kombinationen aus Geschwindigkeit und Strom. C prüft beide Enden bei 1200 pps und 300 mA Soll. Erst Plus, zweimal um 533 Pulse lösen und erneut anfahren. Dann durchgehend Richtung Minus und dort zweimal wiederholen. Keine Zählabfrage. Das Prüfprogramm endet auf der Minusseite mit deaktiviertem Motor. Nach SG-Fehler keine automatische Weiterfahrt aus unbekannter Lage.
+Vor dem ersten Start bei getrennter Motorversorgung die Mitte zwischen den Anschlägen markieren. Vor jedem w Nocke ohne Gewalt mittig (±3°) einstellen, Weg frei, Hände weg, 12 V wieder an. USB für den Dialog angeschlossen lassen. Wenn die serielle Verbindung neu startet, Test neu beginnen. Keine Anschlagfahrt aus unbekannter Lage.
 
-## Mit leichter Reibbremse
+## Reihenfolge
 
-Nur bei ausgeschalteter Motorversorgung eine leichte Reibbremse an einer glatten Scheibe befestigen. Kein Festhalten von Hand und keine starre Blockade. Die Bremse darf nicht in die Mechanik geraten.
+A und B fahren frei ab Mitte +72°, zurück zur Mitte, −72°, Mitte. A ohne, B mit einer vor dem Start bei abgeschalteter Motorversorgung montierten, leichten und gleichmäßigen Reibbremse, z.B. einem fest eingespannten Filzstück an einer glatten Scheibe fern der Nocke. Es darf nichts eingezogen werden. Keine starre Blockade. Ein w startet bis zu sieben Fälle automatisch. Vor jeder Phase Lastzustand prüfen. Ein SG-Stopp ist hier eine Lastreaktion. Auch bei COMPLETE auf tatsächliche Bewegung und Rückkehr achten. Sichtkontrolle am Ende der Gruppe oder nach Abbruch.
 
-    bash scripts/test109.sh --port COM5 --phases BD
+C und D prüfen zuerst ohne und dann mit derselben Bremse den Anschlag. Je Fall aus Mitte ca. 164° zur jeweiligen Seite, maximal 1540 Pulse. Nach plausibler SG-Meldung automatisch 533 Pulse lösen und erneut anfahren (max. 613 Pulse), zweimal. Anschließend Motor aus. Nach jedem Fall Anzahl wirklich beobachteter Kontakte 0–3 oder u eingeben. Danach neu zentrieren. Die 3 Treffer sind Versuchsbeobachtungen und ergeben keine Freigabe. Die Software setzt keine Referenz. Bei jeder Positionsangabe handelt es sich um Sollimpulse.
 
-B entspricht A und D entspricht C. w startet die jeweilige Gruppe, s überspringt einen Fall, q beendet. Nach einem Laststopp in A/B vor dem nächsten Fall neu ausrichten. Bei einem Fehler in C/D endet die Gruppe. UART-, Treiber- oder Protokollfehler beenden die Sitzung. Unter logs entsteht eine ZIP mit serial.txt, samples.csv und summary.csv. Ein CANDIDATE ist eine plausible SG-Folge. Ohne externe Beobachtung bleibt der reale Kontakt unbekannt.
+Bei 300 mA Soll jeweils 800, 1200, 1600 pps, nur A/B auch 2400 und 3200. Zusätzlich 200 und 250 mA bei 1200 pps. Lösen immer mit 1200 pps. Stromstufen 5, 7, 8 im Treiber, keine gemessenen Ströme. SGTHRS 5/12/16/25/35 in aufsteigender Geschwindigkeitsfolge, beim Lösen 8. Beim Anfahren vor Erreichen des Messfensters wird SG ausgeblendet. Versuchsparameter, keine validierten Schutzschwellen.
 
-## Schneller Einzelversuch
+## Fehler und Protokolle
 
-Erst nach Prüfung von Richtung, Befestigung und Anschlag bei niedrigerer Geschwindigkeit. Ohne Bremse und ohne Pumpe. Für die gewählte Richtung mindestens 300° freien Weg bis zum Anschlag sicherstellen. Bei unklarer Drehrichtung auslassen.
+FREE_LOAD oder RELEASE_LOAD bedeutet ein SG-Ereignis auf einer geplanten freien Strecke. EARLY und LATE sind Treffer außerhalb der Prüffenster 1375–1532 bzw. 461–605. MISSED bedeutet Pulsgrenze ohne verwertbaren Treffer. Bei diesen Ergebnissen oder unbestätigten Kontakten n für nächsten Fall oder r für bis zu drei Wiederholungen nach erneuter Einrichtung. s überspringt, q beendet. Kein erneutes Drücken in unbekannter Position. Kommunikationsfehler, Treiberfehler, unplausible Daten und Zeitüberschreitungen stoppen die Serie. Kein blinder 360°-Lauf. Keine Kraftmessung ohne externes Messgerät.
 
-    bash scripts/test109.sh --port COM5 --fast360 plus
+Unter logs entsteht eine ZIP mit serial.txt, samples.csv, summary.csv und vergleich.csv. offset ist bei der ersten Suche die Differenz zu 1460, danach zu 533. Für die Hypothese um 64 Pulse zählen die Wiederanfahrten. vergleich.csv vergleicht pro Richtung, Geschwindigkeit und Strom die niedrigsten freien Werte mit dem höchsten Endwert optisch bestätigter Dreiergruppen. gap ist deren Differenz. Leere Felder bedeuten fehlende Daten. Das ist rein beschreibend, da Abschaltschwellen die Daten begrenzen und die Kontaktposition nicht gemessen wird. Fehlversuche in summary.csv mitbewerten. Der Controller kann eine Blockade im passenden Wegfenster nicht sicher vom Anschlag unterscheiden.
 
-Alternativ minus statt plus, vorher neu ausrichten. Eingabe 360 am PC startet genau eine Fahrt. Rampe bis 3200 pps (60 U/min Soll), 300 mA Soll, SGTHRS 42, maximal 3200 Impulse. Ein SG-Stopp beendet die Fahrt auch vor dem erwarteten Kontakt. Bei verfehlter Erkennung kann der Motor bis zum Limit weiterdrücken. Der Grenzwert ist experimentell. Kein Kraftmessgerät, kein Nachweis einer Endlage.
-
-## Entwicklung
-
-Für neue Tests und Auswertung siehe docs/README.md. Hosttests unter Linux mit bash scripts/qa109.sh. Im Betrieb ausschließlich test109.sh nutzen. Ältere Skripte und Module bleiben für Regressionstests im Baum.
-
-## Projektarchiv
-
-[Laborbuch](docs/README.md) · [GitHub und Versionshistorie](docs/Git.md) · [Messdatenindex](measurements/index.csv) · [Hinweise für Analyseagenten](AGENTS.md)
+QA enthält Build und Hosttests. scripts/qa108.sh prüft Bewegungsplanung und simulierte Protokolle einschließlich Fehlerinjektion. Kein realer Hardwaretest.
