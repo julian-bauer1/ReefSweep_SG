@@ -43,7 +43,7 @@ static bool matches(const ReefMove *a, const ReefMove *b) {
         a->pps == b->pps && a->threshold == b->threshold;
 }
 
-static ReefStop measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m, uint32_t start) {
+ReefStop reef_measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m, uint32_t start) {
     uint16_t gate = b->plan.plateau + REEF_MICROSTEPS;
     uint16_t next_valid = gate;
     uint16_t next_low = 0;
@@ -143,7 +143,7 @@ ReefStop reef_run(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m) {
         return hw->abort_pending() ? REEF_ABORT : REEF_CONFIG_FAULT;
     }
     const uint32_t start = hw->time_us();
-    ReefStop stop = measure(b, hw, m, start);
+    ReefStop stop = reef_measure(b, hw, m, start);
     hw->halt(); /* Disable ENN BEFORE diagnostics, printing or another command. */
     b->disabled_us = hw->time_us() - start;
     b->sent = hw->pulses();

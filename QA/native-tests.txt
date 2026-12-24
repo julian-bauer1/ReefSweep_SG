@@ -4,3 +4,9 @@ PASS: low-margin baseline denied, transient dips, spaced two-sample confirmation
 PASS: CLI, timing, interlocks, settings, one-shot search, input abort, driver errors
 PASS: extended probe both directions, one-shot interlock, 360 degree hard limit
 PASS: terminal reply recorded without misclassifying hard cutoff
+PASS 3058 synthetic initial event positions, early block, weak gap, validation drift, cutoff
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.277s
+
+OK

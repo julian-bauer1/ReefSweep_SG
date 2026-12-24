@@ -1,16 +1,26 @@
--1733 1600 15 46 0
--489 800 5 18 0
--489 1600 15 Incomplete profile
--622 800 5 18 0
--489 1600 15 Incomplete profile
--756 800 5 18 4
--489 800 5 18 4
--622 800 5 18 0
--489 1600 15 Incomplete profile
-3129 1600 15 46 26
-489 800 5 No SG event: {'stop': 'PULSE_LIMIT', 'completed'
-489 1600 15 Incomplete profile
-622 800 5 18 8
-756 800 5 18 10
-489 800 5 18 10
-622 800 5 18 10
+sgbench_auto_20261224_075313.txt sent floor event decision (first approach at 1600, legacy acquisition)
+1452 46 0 OK
+
+sgbench_auto_20261224_075355.txt sent floor event decision (first approach at 1600, legacy acquisition)
+1536 46 0 OK
+2908 18 10 OK
+
+sgbench_auto_20261224_075422.txt sent floor event decision (first approach at 1600, legacy acquisition)
+1497 46 0 OK
+2907 18 10 OK
+
+sgbench_auto_20261224_075451.txt sent floor event decision (first approach at 1600, legacy acquisition)
+1564 46 0 OK
+2922 18 10 OK
+2963 16 6 OK
+2887 18 10 OK
+
+sgbench_auto_20261224_080132.txt sent floor event decision (first approach at 1600, legacy acquisition)
+1507 46 0 OK
+2929 18 10 OK
+2963 18 4 OK
+2880 18 10 OK
+2943 16 4 OK
+2881 18 10 OK
+
+14 logs 97 probes Counter({(800, 'SG_LOW'): 32, (1600, 'SG_LOW'): 20, (1600, 'SG_ZERO'): 20, (800, 'SG_ZERO'): 9, (1200, 'PULSE_LIMIT'): 7, (1600, 'PULSE_LIMIT'): 5, (800, 'PULSE_LIMIT'): 4})

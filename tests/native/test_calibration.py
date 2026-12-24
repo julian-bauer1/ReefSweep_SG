@@ -56,3 +56,12 @@ class Calibration(unittest.TestCase):
             with self.subTest(case=case): self.simulate(case)
 
 def print_none(s): pass
+
+class Travel(unittest.TestCase):
+    def test_separate(self):
+        groups={1:[dict(deg=x) for x in [328.72,324.79,327.15]],-1:[dict(deg=333.34)]}
+        self.assertEqual(a.check_travel(groups)[1],327.15)
+    def test_limits(self):
+        for plus in ([326,333],[324,324]):
+            with self.assertRaises(a.StopSeries):
+                a.check_travel({1:[dict(deg=x) for x in plus],-1:[dict(deg=333.34)]})

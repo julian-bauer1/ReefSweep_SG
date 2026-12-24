@@ -15,10 +15,16 @@ ReefDriverReport report = {0, 0, 0, "boot", 0, false};
 /* Only the timer touches STEP during a move. Its table is in static DRAM. */
 const uint16_t *volatile table = nullptr;
 volatile uint16_t sent = 0, cap = 0;
+volatile bool holding=false;
 volatile bool running = false, high = false, expired = false;
 volatile uint32_t started = 0, budget = 0;
 
 void IRAM_ATTR pulse_isr() {
+    if (holding) {
+        GPOS=ENN;
+        holding=false;
+        return;
+    }
     if (!running) return;
     if ((uint32_t)(esp_get_cycle_count() - started) >= budget) {
         GPOS = ENN;
@@ -49,6 +55,7 @@ void IRAM_ATTR pulse_isr() {
 
 void halt() {
     const uint32_t state = xt_rsil(15);
+    holding = false;
     running = false;
     GPOS = ENN;
     GPOC = STEP;
@@ -126,25 +133,29 @@ bool configure(uint8_t threshold, uint16_t current_ma) {
 
 bool abort_pending() { return Serial.available() > 0; }
 
-bool start(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us) {
+bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us, bool resume) {
     if (!ticks || !count || count > REEF_PROBE_MAX || !timeout_us ||
         timeout_us > 4250000U || abort_pending()) return false;
     digitalWrite(REEF_STEPPER_DIR_GPIO, positive ? HIGH : LOW);
-    // Verify actual pin state at the driver while outputs are disabled.
+    if (resume!=holding) return false;
+    // Verify actual pin state at the driver against expected ENN.
     // IOIN bit 9: DIR, bit 7: STEP, bit 0: ENN.
     report.stage = "DIR-verify";
     report.start_ioin = driver.IOIN();
     report.start_ioin_valid = !driver.CRCerror && (report.start_ioin >> 24)==0x21U;
-    if (!report.start_ioin_valid || !(report.start_ioin & 1U) ||
+    if (!report.start_ioin_valid || bool(report.start_ioin & 1U)==resume ||
         (report.start_ioin & 0x80U) || ((report.start_ioin & 0x200U)!=0) != positive)
         return false;
     report.stage = "GSTAT-prestart";
     report.gstat = driver.GSTAT();
     if (driver.CRCerror || (report.gstat & 7U) || abort_pending()) return false;
-    digitalWrite(REEF_STEPPER_ENN_GPIO, LOW);
+    if (!resume) digitalWrite(REEF_STEPPER_ENN_GPIO, LOW);
     delay(5);
     if (abort_pending()) { halt(); return false; }
     const uint32_t state = xt_rsil(15);
+    if (resume && !holding) { xt_wsr_ps(state); return false; }
+    timer1_disable();
+    holding=false;
     table = ticks;
     sent = 0;
     cap = count;
@@ -163,6 +174,7 @@ bool read_sg(uint16_t *value) {
     return !driver.CRCerror;
 }
 
+bool start(bool pos,const uint16_t *ticks,uint16_t count,uint32_t us){return start_mode(pos,ticks,count,us,false);}
 const ReefBenchHal hal = {
     configure, start, halt, []() {return running;}, []() {return expired;},
     []() {return sent;}, read_sg, healthy, abort_pending,
@@ -184,3 +196,49 @@ void reef_stepper_init() {
 }
 const ReefBenchHal *reef_stepper_hal() { return &hal; }
 const ReefDriverReport &reef_stepper_report() { return report; }
+
+bool reef_holding(){ return holding; }
+
+// No ENN edge on a successful reversal. Independent timer also bounds UART stalls.
+static bool hold_end() {
+    const uint32_t state=xt_rsil(15);
+    if (!running || expired || sent>=cap) { xt_wsr_ps(state); return false; }
+    running=false;
+    GPOC=STEP;
+    timer1_disable();
+    holding=true;
+    timer1_enable(TIM_DIV256,TIM_EDGE,TIM_SINGLE);
+    timer1_write(937500); // 3 s at 80 MHz / 256
+    xt_wsr_ps(state);
+    const uint8_t before=driver.IFCNT();
+    if(driver.CRCerror || !holding) return false;
+    driver.IHOLD_IRUN(0x303); // both current scales 3, no waiting for standstill
+    uint8_t after=driver.IFCNT();
+    return !driver.CRCerror && uint8_t(after-before)==1 && holding;
+}
+
+bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop){
+    stop=REEF_CONFIG_FAULT;
+    reef_init(&b);
+    if(!reef_plan_make(&m,&b.plan,b.ramp_increment) || resume!=holding) return false;
+    if(!resume){
+        if(!configure(m.threshold,300) || driver.irun()!=8) return false;
+    } else if(!healthy() || !holding) return false;
+    uint8_t before=driver.IFCNT();
+    if(driver.CRCerror) return false;
+    driver.SGTHRS(m.threshold);
+    driver.IHOLD_IRUN(0x808); // 300 mA request, scale 8 at R110
+    uint8_t after=driver.IFCNT();
+    if(driver.CRCerror || uint8_t(after-before)!=2 || resume!=holding) return false;
+    if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,resume)) return false;
+    b.minimum=UINT16_MAX;
+    stop=reef_measure(&b,&hal,&m,micros());
+    if(stop!=REEF_SG_ZERO && stop!=REEF_SG_LOW) return false;
+    if(!hold_end()) return false;
+    b.sent=sent;
+    if(b.sent!=b.decision_step || !healthy() || abort_pending()) return false;
+    delay(160);
+    if(!holding || abort_pending() || !healthy()) return false;
+    if(((report.status>>16)&31U)!=3U || !(report.status & 0x80000000U)){ report.stage="HOLD_VERIFY"; return false; }
+    return holding;
+}

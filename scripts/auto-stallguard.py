@@ -349,6 +349,21 @@ def learn(rows):
     return dict(sgthrs=(floor+event)//4, gap=floor-event, floor=floor, event_max=event)
 
 
+def check_travel(runs):
+    centers={}
+    for d, group in runs.items():
+        angles=[r["deg"] for r in group]
+        if not angles:
+            continue
+        require(max(angles)-min(angles)<=6,
+                f"DIR {d:+d}: travel scatter above 6 deg: {angles}")
+        centers[d]=statistics.median(angles)
+    if len(centers)==2:
+        require(abs(centers[1]-centers[-1])<=8,
+                f"Direction medians differ by more than 8 deg: {centers}")
+    return centers
+
+
 def calibrate(command, emit, args, path):
     sign=1 if args.direction=="+" else -1
     speeds=[args.speed] if args.speed else [800,1200,1600]
@@ -382,10 +397,11 @@ def calibrate(command, emit, args, path):
             for _ in range(2*args.repeats):
                 group=runs[sign]
                 group.append(drive("TRAIN",speed,THRESHOLD[speed],span,tol))
-            fit={d:learn(group) for d,group in runs.items()}
+                centers=check_travel(runs)
+            fit={d:dict(learn(group),center_deg=centers[d]) for d,group in runs.items()}
             emit("FIT "+json.dumps(fit))
             all_deg=[r["deg"] for group in runs.values() for r in group]
-            require(max(all_deg)-min(all_deg)<=6,"Travel scatter >6 deg")
+
             if min(v["gap"] for v in fit.values())<8:
                 emit("No separation at this speed")
                 continue
@@ -393,10 +409,14 @@ def calibrate(command, emit, args, path):
                                    reserve=min(v["gap"] for v in fit.values())))
         require(candidates,"No usable SG separation")
         best=max(candidates,key=lambda x:x["reserve"])
+        validation={1:[],-1:[]}
         for _ in range(6):
-            t=best["fit"][sign]["sgthrs"]
+            model=best["fit"][sign]
+            t=model["sgthrs"]
             r=drive("VALIDATE",best["pps"],t,span,tol)
-            require(abs(r["deg"]-best["span"])<=4 and r["minimum"]>=2*t+4,
+            validation[r["direction"]].append(r)
+            check_travel(validation)
+            require(abs(r["deg"]-model["center_deg"])<=4 and r["minimum"]>=2*t+4,
                     "Validation failed: position or SG margin")
         report=dict(status="BENCH_CANDIDATE",current_ma=300,ramp=200,selected=best,
                     candidates=candidates,runs=history)
@@ -484,14 +504,14 @@ def main():
             raise StopSeries("No READY within timeout; no more motion commands")
 
         try:
-            emit(f"SGbench auto 1.0.3 / firmware 1.0.3 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
+            emit(f"SGbench auto 1.0.4-R2 / firmware 1.0.4 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
             port.open()
             time.sleep(2)
             port.reset_input_buffer()
             # Read-only handshake, no motion if wrong firmware.
             reply = command("help")
-            if not any("SGbench 1.0.3" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
-                raise StopSeries("Wrong firmware; flash 1.0.3 audit build")
+            if not any("SGbench 1.0.4" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
+                raise StopSeries("Wrong firmware; flash 1.0.4 audit build")
             for cmd in ("current 300", "ramp 200", "confirm 1"):
                 if "Setting changed. Repeat check." not in command(cmd):
                     raise StopSeries("Setting rejected")

@@ -38,6 +38,7 @@ bool reef_set_current(ReefBench *b, uint16_t ma);
 bool reef_set_ramp(ReefBench *b, uint16_t increment);
 bool reef_set_confirmations(ReefBench *b, uint16_t n);
 bool reef_check(ReefBench *b, const ReefBenchHal *hw);
+ReefStop reef_measure(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m, uint32_t start);
 ReefStop reef_run(ReefBench *b, const ReefBenchHal *hw, const ReefMove *m);
 const char *reef_reason(ReefStop stop);
 #ifdef __cplusplus
