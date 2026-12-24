@@ -1,0 +1,38 @@
+> help
+ReefSweep MINI V5 / SGbench 1.0.9 | D1 mini | outputs disabled
+Dry bench only. Use scripts/run109.sh. No motion without a command.
+READY
+> check
+CHECK OK
+stage=OK IOIN=0x21000041 DRV_STATUS=0xc0180000 GSTAT=0x00
+MSCNT 98
+READY
+> drive -170 1200 250
+S;16;20;4;0
+S;20;25;4;0
+S;26;31;10;0
+S;31;37;10;0
+S;37;44;10;0
+S;44;52;24;0
+S;52;60;24;0
+S;60;70;52;0
+S;70;81;52;0
+S;81;91;50;1
+S;91;102;32;1
+S;102;112;32;1
+S;112;123;40;1
+S;123;133;60;1
+S;133;144;60;1
+S;144;154;50;1
+S;154;164;34;1
+stage=OK IOIN=0x21000041 DRV_STATUS=0x40070000 GSTAT=0x00
+start_IOIN=0x21000041 start_DIR=0
+MSCNT 776
+END OK sent=170
+READY
+> check
+CHECK OK
+stage=OK IOIN=0x21000041 DRV_STATUS=0xc0070000 GSTAT=0x00
+MSCNT 776
+READY
+STOP TypeError("unsupported operand type(s) for *: 'int' and 'NoneType'")
