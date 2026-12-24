@@ -15,7 +15,7 @@ bool invalid = false, cr = false;
 
 void help(){
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
-    Serial.println("Dry bench only. Use scripts/run111.sh. No motion without a command.");
+    Serial.println("Dry bench only. Use scripts/run112.sh. No motion without a command.");
 }
 
 void diagnostics() {
@@ -96,8 +96,46 @@ void drive(int delta,unsigned pps,unsigned ma,bool seek){
     reef_init(&bench);
     Serial.println("READY");
 }
+// No automatic restart after lost USB. The independent hold timer cuts power at 3 s.
+void split(bool powered){
+    const auto *hw=reef_stepper_hal();
+    reefStats={};
+    bool hit=false;
+    bool ok=reef_split_leg(bench,powered,false,hit);
+    const uint32_t pauseStart=millis();
+    for(unsigned leg=0;leg<2;++leg){
+        const int phase=reef_phase();
+        ok=ok && phase>=0 && !reefStats.timeouts && !reefStats.bad;
+        if(!ok) hw->halt();
+        for(unsigned j=0;j<bench.used;j++){
+            const auto &p=bench.samples[j];
+            Serial.printf("S;%u;%u;%u;%u\n",p.first,p.last,p.sg,p.settled);
+            yield();
+        }
+        diagnostics();
+        Serial.printf("MSCNT %d\n",phase);
+        Serial.printf("END %s sent=%u\n",!ok?"FAIL":hit?"STOP":"OK",bench.sent);
+        if(!ok || leg) break;
+        if(!acknowledge(0,powered)){ok=false;break;}
+        while(millis()-pauseStart<600U && !Serial.available() && powered==reef_holding()) delay(1);
+        const int phase2=reef_phase();
+        const unsigned elapsed=millis()-pauseStart;
+        if(elapsed>750U || phase2!=phase || powered!=reef_holding() ||
+           reefStats.bad || reefStats.timeouts || Serial.available()){ok=false;break;}
+        Serial.printf("PAUSE mode=%c ms=%u phase=%d\n",powered?'C':'B',elapsed,phase2);
+        ok=reef_split_leg(bench,powered,true,hit);
+    }
+    hw->halt();
+    if(!ok) Serial.println("FAIL SPLIT");
+    reef_init(&bench);
+    Serial.println("READY");
+}
 void execute(){
     int delta=0; unsigned pps=0,ma=0; char extra=0;
+    if(!invalid && bench.checked && !Serial.available() &&
+       (!strcmp(line,"split B") || !strcmp(line,"split C"))){
+        split(line[6]=='C'); return;
+    }
     const bool seek=!strncmp(line,"seek ",5);
     if(!invalid && bench.checked && !Serial.available() &&
        (seek || !strncmp(line,"drive ",6)) &&

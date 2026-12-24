@@ -28,3 +28,7 @@ git push --atomic origin HEAD:refs/heads/sgbench --tags
 ```
 
 Bei Konflikten oder bestehenden gleichnamigen Tags abbrechen. Kein Force-Push. Für ein eigenes leeres Repository stattdessen dessen URL und HEAD:refs/heads/main verwenden. Keine erneute Initialisierung mit git init.
+
+## Folgeversion 1.0.12
+
+Im bereits mit origin verbundenen Projekt die Patchdatei aus dem Update mit git apply --check prüfen und mit git apply einspielen. Der Patch enthält keine .git-Dateien und setzt auf dem Quellstand von v1.0.11 auf. Danach git status prüfen. Die vorherigen Angaben zur Ersteinrichtung gelten nur für das erste Einrichten. Es erfolgt kein automatischer Commit, Tag oder Push.

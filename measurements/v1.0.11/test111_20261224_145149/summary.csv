@@ -1,0 +1,4 @@
+label;note;expected;sent;diff;result
+first_home;seek;1290;1281;-9;OK
+travel_home_1;seek;200;267;67;LATE
+abort;;;;;RuntimeError('travel_home_1 LATE - position unknown')

@@ -1,26 +1,28 @@
-# ReefSweep MINI V5 · SGbench 1.0.11
+# ReefSweep MINI V5 · SGbench 1.0.12
 
-Versuchsstand für den trockenen 329°-Nockenprüfstand mit D1 mini, TMC2209 R110 und Direktantrieb mit 3200 Impulsen/U. Die Teststeuerung ist am Host simuliert. Zielbuild und Motorversuch stehen aus. Keine Pumpen- oder Gehäusefreigabe.
+Drei einzelne Versuche am trockenen, befestigten 329°-Prüfstand mit D1 mini, TMC2209 R110 und 3200 Impulsen pro Umdrehung. Ziel ist der Vergleich des letzten Anfahrwegs zum Heimanschlag. Keine automatische Wegvermessung, keine Pumpenfreigabe. Der Hosttest verwendet simulierte Pins und Treiberantworten. Zielbuild und Motorversuch stehen aus.
 
-## Erster Lauf unter Windows
+## Start in Git Bash
 
-1. ZIP einschließlich .git in einen neuen Ordner entpacken. Git Bash im Ordner mit platformio.ini öffnen. PlatformIO CLI und Python mit pyserial werden benötigt. Seriellen Monitor schließen.
-2. Bei getrennter Motorversorgung die Nocke auf die Mittelmarke stellen. Nur am befestigten, frei laufenden Prüfstand ohne Pumpe, Wasser oder Bremse testen. Mechanische Anschläge müssen vorhanden sein. Keine Berührung während der Bewegung. Versorgung unmittelbar abschaltbar halten.
-3. Versorgung herstellen. COM9 dem tatsächlichen Port anpassen. Der Befehl überschreibt die Anwendung und startet anschließend automatisch den Test.
+Vorausgesetzt sind PlatformIO CLI und Python mit pyserial. Seriellen Monitor schließen. Im Ordner mit platformio.ini arbeiten. COM9 bei Bedarf ersetzen. Vor **jedem** Lauf die Motorversorgung trennen, Nocke ohne Gewalt auf die Mittelmarkierung stellen, Hände und lose Teile entfernen und Motorversorgung wieder einschalten. Keine Zusatzlast, keine Fingerbremse. Lauf beaufsichtigen und Versorgung direkt abschaltbar halten. Bei unerwarteter Bewegung oder anhaltendem Druck Motorversorgung trennen. Strg+C ist kein Not-Aus.
 
-```bash
-bash scripts/run111.sh --port COM9 --centered --cycles 5
-```
+**A** baut und flasht die Firmware und startet die Fahrt. Die bisherige Anwendung auf dem D1 mini wird überschrieben.
 
-Der Schalter bestätigt die vorher manuell eingestellte Mitte. Die Software kann sie nicht prüfen. Bei unerwarteter Bewegung oder anhaltendem Anschlag die Motorversorgung trennen. Strg+C fordert einen Abbruch an, der bei USB-Ausfall ausbleiben kann. Jede Fahrt besitzt ein Pulslimit.
+    bash scripts/run112.sh --port COM9 --mode A --centered --flash
 
-Nach dem Lauf die Mittelmarke visuell prüfen und das Ergebnis zusammen mit logs/test111_*.zip aufbewahren. Auch abgebrochene Läufe sind relevant. Bei Abweichungen vor weiteren Versuchen die Ursache prüfen. [Versuchsplan und Befunde](docs/tests/Claude.md) · [Laborbuch](docs/README.md) · [GitHub](docs/Git.md)
+Endlage dokumentieren. Jeder Lauf endet nach der letzten Suche ohne automatischen Rückzug. Für B und C jeweils erneut mittig starten. Sie verwenden die bereits installierte Firmware.
 
-## Ohne Motor
+    bash scripts/run112.sh --port COM9 --mode B --centered
 
-```bash
-bash scripts/qa111.sh
-bash scripts/build-flash.sh --build-only
-```
+    bash scripts/run112.sh --port COM9 --mode C --centered
 
-Für die Hosttests werden Bash, GCC, G++ und Python 3 benötigt. Der zweite Befehl benötigt PlatformIO. Historische Skripte und Prüfberichte gelten nur für den passenden Tag. Der frühere 360°-Versuch bleibt unter v1.0.9 erhalten.
+Die Meldung LATE bedeutet, dass der SG-Stopp außerhalb des Prüffensters lag. Der Prozess liefert dann einen Fehlercode und speichert trotzdem die ZIP. Die Position bleibt unbekannt. Bei fehlendem Kontakt, falscher Richtung oder technischen Fehlern zuerst die Ursache klären. Die drei ZIP-Dateien liegen unter logs/. Bitte je Lauf Kontakt, Luftspalt und Geräusch separat vermerken.
+
+[Versuch und Befunde](docs/tests/Vergleich112.md) · [Laborbuch](docs/README.md) · [Messdaten](docs/Messdaten.md)
+
+## Offline prüfen
+
+    bash scripts/qa112.sh
+    bash scripts/build-flash.sh --build-only
+
+Für die Hosttests werden Bash, GCC, G++, Python 3 und die enthaltenen Rohdaten benötigt. Ältere Startskripte gehören zum jeweiligen früheren Firmwaretag.

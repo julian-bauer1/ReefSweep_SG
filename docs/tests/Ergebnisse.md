@@ -1,5 +1,7 @@
 # Befunde am trockenen Prüfstand
-n[Aktuelle Messreihe und 1.0.11](Claude.md)
+[Vergleich 1.0.12 und 1.0.11](Vergleich112.md)
+
+[Aktuelle Messreihe und 1.0.11](Claude.md)
 
 ## Versionsverlauf
 

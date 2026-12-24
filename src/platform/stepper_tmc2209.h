@@ -15,3 +15,4 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,
 bool reef_holding();
 int reef_phase();
 bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit);
+bool reef_split_leg(ReefBench &b,bool powered,bool second,bool &hit);

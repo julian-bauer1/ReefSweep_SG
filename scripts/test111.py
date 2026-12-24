@@ -53,6 +53,8 @@ class Bench:
         """One move. delta in motor pulses. Returns (pulses sent, stopped by SG, settled samples)."""
         before = self.check()
         out = self.link.query(f'{cmd} {delta} {PPS} {self.ma}')
+        return self.decode(cmd, label, delta, before, out)
+    def decode(self, cmd, label, delta, before, out):
         end = out[-1].split() if out else []
         if len(end) != 3 or end[0] != 'END' or end[1] not in ('OK', 'STOP'):
             raise RuntimeError('move failed: ' + ' | '.join(out[-3:]))

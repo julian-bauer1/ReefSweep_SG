@@ -1,5 +1,6 @@
 # Datenvertrag
-nZusätzlich liegen vier Dateien aus zwei Claude-Sitzungen unter v1.0.9-claude vor. Die separate ursprüngliche v1.0.9 hat weiterhin keine Rohdaten. Auswertung mit python3 tools/replay109.py.
+Für 1.0.11 sind zwei abgebrochene Prüfläufe mit jeweils drei Originaldateien unter v1.0.11 enthalten. Der Gesamtindex umfasst 85 Dateien.
+Zusätzlich liegen vier Dateien aus zwei Claude-Sitzungen unter v1.0.9-claude vor. Die separate ursprüngliche v1.0.9 hat weiterhin keine Rohdaten. Auswertung mit python3 tools/replay109.py.
 
 [Messdatenindex](../measurements/index.csv) enthält je Datei Version, Sitzung, Dateiname, Länge und SHA-256. Erster Import umfasst 75 Dateien aus 38 Sitzungen. Es liegen keine eigenständigen Rohdateien für v1.0.0 oder v1.0.9 vor. TXT, CSV und JSON derselben Sitzung sind verschiedene Darstellungen, keine separaten Versuche. Ältere Dateisuffixe (1) oder (2) stammen vom Dateiimport. Versionen v1.0.1 bis v1.0.3 sind anhand der Banner zugeordnet.
 

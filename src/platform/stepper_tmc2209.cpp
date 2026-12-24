@@ -147,7 +147,7 @@ bool configure(uint8_t threshold, uint16_t current_ma) {
 
 bool abort_pending() { return Serial.available() > 0; }
 
-bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us, bool resume,bool fixed=false) {
+bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us, bool resume,bool fixed=false,bool fullWait=false) {
     if (!ticks || !count || count > REEF_PROBE_MAX || !timeout_us ||
         timeout_us > 4250000U || abort_pending()) return false;
     digitalWrite(REEF_STEPPER_DIR_GPIO, positive ? HIGH : LOW);
@@ -164,7 +164,7 @@ bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t t
     report.gstat = driver.GSTAT();
     if (driver.CRCerror || (report.gstat & 7U) || abort_pending()) return false;
     if (!resume) digitalWrite(REEF_STEPPER_ENN_GPIO, LOW);
-    delay(resume ? 5 : 150); // StealthChop: standstill with current before the first step
+    delay(resume && !fullWait ? 5 : 150); // StealthChop: standstill with current before the first step
     if (abort_pending()) { halt(); return false; }
     const uint32_t state = xt_rsil(15);
     if (resume && !holding) { xt_wsr_ps(state); return false; }
@@ -216,7 +216,7 @@ const ReefDriverReport &reef_stepper_report() { return report; }
 bool reef_holding(){ return holding; }
 
 // No ENN edge on a successful reversal. Independent timer also bounds UART stalls.
-static bool hold_end(bool fixed) {
+static bool hold_end(bool fixed, bool keepCurrent=false) {
     const uint32_t state=xt_rsil(15);
     if (expired || (fixed ? (!holding || running || sent!=cap) : (!running || sent>=cap))) { xt_wsr_ps(state); return false; }
     running=false;
@@ -226,6 +226,7 @@ static bool hold_end(bool fixed) {
     timer1_enable(TIM_DIV256,TIM_EDGE,TIM_SINGLE);
     timer1_write(937500); // 3 s at 80 MHz / 256
     xt_wsr_ps(state);
+    if(keepCurrent) return holding; // preserve identical IHOLD and IRUN in the split test
     const uint8_t before=driver.IFCNT();
     if(driver.CRCerror || !holding) return false;
     driver.IHOLD_IRUN(0x303); // both current scales 3, no waiting for standstill
@@ -273,20 +274,29 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,
     return holding;
 }
 
-// drive runs to its pulse cap. seek can stop at a settled SG zero.
-bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit){
+// A split has exactly two bounded legs. Only C keeps ENN asserted across the pause.
+enum class Leg { Normal, PauseOff, PauseOn, RestartOff, RestartOn };
+static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
+                    bool stopAtZero, bool &hit, Leg leg){
     hit=false;
     reef_init(&b);
-    if(holding || (ma!=200 && ma!=250 && ma!=300)) return false;
+    const bool retain=leg==Leg::PauseOn;
+    const bool resume=leg==Leg::RestartOn;
+    const bool restart=resume || leg==Leg::RestartOff;
+    if(holding!=resume || (ma!=200 && ma!=250 && ma!=300)) return false;
     const unsigned scale=ma==200?5:ma==250?7:8;
     const ReefMove m={int16_t(delta),uint16_t(pps),1,false,delta>REEF_PULSE_MAX || delta<-REEF_PULSE_MAX};
-    if(!reef_plan_make(&m,&b.plan,b.ramp_increment) || !configure(m.threshold,ma)) return false;
-    const uint8_t before=driver.IFCNT();
-    if(driver.CRCerror) return false;
-    driver.IHOLD_IRUN(scale*0x101U);
-    const uint8_t after=driver.IFCNT();
-    if(driver.CRCerror || uint8_t(after-before)!=1) return false;
-    if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,false)){ halt(); return false; }
+    if(!reef_plan_make(&m,&b.plan,b.ramp_increment)) return false;
+    if(!restart){
+        if(!configure(m.threshold,ma)) return false;
+        const uint8_t before=driver.IFCNT();
+        if(driver.CRCerror) return false;
+        driver.IHOLD_IRUN(scale*0x101U);
+        const uint8_t after=driver.IFCNT();
+        if(driver.CRCerror || uint8_t(after-before)!=1) return false;
+    } else if(!healthy() || driver.irun()!=scale || driver.CRCerror) return false;
+    if(reefStats.timeouts || reefStats.bad || !start_mode(b.plan.positive,b.plan.half_ticks,
+            b.plan.count,b.plan.timeout_us,resume,retain,restart)){ halt(); return false; }
     const uint32_t t0=micros();
     bool ok=true;
     while(running){
@@ -294,7 +304,7 @@ bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZ
         const uint16_t first=sent;
         if(first<REEF_MICROSTEPS){ yield(); continue; }
         uint16_t sg=0;
-        if(!read_sg(&sg)){ ok=false; break; }
+        if(!read_sg(&sg) || sg>510 || (sg&1U) || reefStats.bad || reefStats.timeouts || b.used>=REEF_SAMPLE_MAX){ ok=false; break; }
         const uint16_t last=sent;
         if(running && b.used<REEF_SAMPLE_MAX)
             b.samples[b.used++]={uint32_t(micros()-t0),first,last,sg,first>=b.plan.plateau+REEF_MICROSTEPS};
@@ -302,9 +312,26 @@ bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZ
         if(stopAtZero && running && !sg && first>=b.plan.plateau+REEF_MICROSTEPS){ hit=true; break; }
         yield();
     }
-    halt(); // ENN off before anything is printed
+    const bool keep=retain && ok && !hit && hold_end(true,true);
+    if(!keep) halt();
     b.sent=sent;
-    return ok && !expired && (hit || sent==b.plan.count) && healthy();
+    const bool valid=ok && (!retain || keep) && !expired && (hit || sent==b.plan.count)
+        && b.used && b.samples[b.used-1].settled && healthy() && !abort_pending()
+        && !reefStats.bad && !reefStats.timeouts;
+    if(!valid) halt();
+    return valid;
+}
+
+bool reef_drive(ReefBench &b,int delta,unsigned pps,unsigned ma,bool seek,bool &hit){
+    return segment(b,delta,pps,ma,seek,hit,Leg::Normal);
+}
+
+bool reef_split_leg(ReefBench &b,bool powered,bool second,bool &hit){
+    const Leg leg=second ? (powered?Leg::RestartOn:Leg::RestartOff)
+                         : (powered?Leg::PauseOn:Leg::PauseOff);
+    const bool ok=segment(b,second?-350:-1200,1200,250,true,hit,leg);
+    if(!ok || (!second && hit)){halt();return false;}
+    return true;
 }
 
 int reef_phase(){ // electrical position 0..1023, -1 on UART error
