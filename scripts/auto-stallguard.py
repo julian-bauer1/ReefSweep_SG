@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Supervised dry-bench series; bounded recovery, absolute position is NOT measured."""
+"""Supervised dry-bench series; no retries, absolute position is NOT measured."""
 import argparse
 import datetime
 import pathlib
@@ -80,16 +80,10 @@ def validate_probe(lines, lo, hi, threshold):
     return sent, min(baseline), samples[-1][3]
 
 
-def run_series(command, emit, span, start, tolerance, direction=1, cross_tolerance=12, profile="mixed"):
+def run_series(command, emit, span, start, tolerance, direction=1, cross_tolerance=12):
     previous = None
     for n, (sign, mode, backoff, speed) in enumerate(TRIALS, 1):
         sign *= direction
-        if profile == "reference":
-            speed = 1600
-            # 40deg instead of 30: allow enough settled baseline samples
-            # before the expected contact window at the reference speed.
-            if mode == "return":
-                backoff = max(backoff, 40)
         emit(f"\nTRIAL {n}/{len(TRIALS)} direction={sign:+d} mode={mode} pps={speed}")
         if mode == "initial":
             expected, tol = start, 15
@@ -118,180 +112,6 @@ def run_series(command, emit, span, start, tolerance, direction=1, cross_toleran
     emit("SERIES COMPLETE: 12/12 threshold candidates. Physical contact must be visually verified.")
 
 
-def baseline_values(samples, lo):
-    values = []
-    next_first = 0
-    for _, first, last, sg, phase in samples:
-        if phase == "RUN" and last <= lo - pulses(5) and first >= next_first:
-            values.append(sg)
-            next_first = last + 16
-    return values
-
-
-def evaluate_trial(lines, lo, hi, threshold):
-    """Distinguish measurements that failed from a loss of control."""
-    result, samples, sent, limit = parse_move(lines)
-    reason = result.get("stop")
-    if limit != hi or not samples:
-        raise StopSeries("Missing samples or unexpected pulse budget")
-    if reason not in ("PULSE_LIMIT", "SG_LOW", "SG_ZERO"):
-        raise StopSeries("Hard motion fault: " + str(reason))
-    if reason == "PULSE_LIMIT" and sent != hi:
-        raise StopSeries("Incomplete pulse-limit move")
-    if reason in ("SG_LOW", "SG_ZERO"):
-        if samples[-1][4] != "RUN" or samples[-1][2] > sent:
-            raise StopSeries("Inconsistent stall sample")
-        sg = samples[-1][3]
-        if (reason == "SG_ZERO" and sg != 0) or (reason == "SG_LOW" and not 0 < sg <= 2 * threshold):
-            raise StopSeries("Inconsistent stall value")
-    if any(sg > 510 or sg & 1 for _, _, _, sg, _ in samples):
-        raise StopSeries("Invalid SG sample")
-    base = baseline_values(samples, lo)
-    window = [sg for _, first, _, sg, phase in samples if phase == "RUN" and first >= lo]
-    free_min = min(base) if len(base) >= 3 else None
-    window_min = min(window) if window else None
-    if reason == "PULSE_LIMIT":
-        outcome = "MISS"
-    elif sent < lo:
-        outcome = "EARLY"
-    elif sent >= hi:
-        outcome = "LATE"
-    elif reason == "SG_ZERO":
-        outcome = "ZERO"
-    elif free_min is None or free_min < 2 * threshold + 8:
-        outcome = "LOW_MARGIN"
-    else:
-        outcome = "CANDIDATE"
-    return dict(outcome=outcome, reason=reason, sent=sent, free_min=free_min,
-                window_min=window_min, final_sg=samples[-1][3])
-
-
-def learned_threshold(results, speed, threshold):
-    """Only raise after repeated misses with an observed separate late dip.
-    No increase based on contact assumptions, no current/ramp changes.
-    """
-    if speed == 1600 or any(r["outcome"] not in ("MISS", "CANDIDATE") for r in results):
-        return None
-    misses = [r for r in results if r["outcome"] == "MISS"]
-    if len(misses) < 2 or any(r["free_min"] is None for r in results):
-        return None
-    if any(r["window_min"] is None for r in misses):
-        return None
-    free_floor = min(r["free_min"] for r in results)
-    late_worst = max(r["window_min"] for r in misses)
-    if late_worst <= 2*threshold or free_floor - late_worst < 8:
-        return None
-    proposed = (late_worst + 1)//2
-    ceiling = min((free_floor-8)//2, THRESHOLD[speed]+3)
-    return proposed if threshold < proposed <= ceiling else None
-
-
-def run_adaptive(command, emit, span, start, tolerance, direction=1,
-                 cross_tolerance=12, repeats=3, speeds=(1600,1200,800), confirm_zero=None, test_overrun=None):
-    """Repeat each setting, with bounded reverse-only recovery from soft results."""
-    if span < 180 or repeats not in (3, 4, 5):
-        raise StopSeries("Adaptive series requires span >=180deg and 3..5 repetitions")
-    if test_overrun is not None and (speeds != (800,) or not tolerance <= test_overrun <= 10):
-        raise StopSeries("Extended travel only at 800pps, max +10 degrees")
-    totals = []
-    recovery_count = 0
-    max_recoveries = 2 * 3 * repeats + 2 * 2 * repeats
-
-    def summary():
-        emit("\nSUMMARY (SG candidates; physical contact not measured)")
-        for sign, speed, threshold, rows in totals:
-            counts = {k:sum(r["outcome"] == k for r in rows)
-                      for k in ("CANDIDATE","MISS","EARLY","ZERO","LOW_MARGIN","LATE")}
-            emit(f"BLOCK dir={sign:+d} pps={speed} SGTHRS={threshold} n={len(rows)} "
-                 + " ".join(f"{k}={v}" for k,v in counts.items()))
-        emit(f"Recovery attempts={recovery_count}/{max_recoveries}")
-
-    def release(sign, degrees):
-        count = pulses(degrees)
-        if not 0 < count <= 800:
-            raise StopSeries("Invalid release path")
-        command("check", require_ok=True)
-        validate_release(command(f"free {-sign * count} 1600 15"), count)
-        return count / STEPS_PER_DEG
-
-    def approach(sign, expected, tol, speed, threshold, upper_tol=None):
-        lo, hi = pulses(expected-tol), pulses(expected+(tol if upper_tol is None else upper_tol))
-        if not 0 < lo < hi <= 3200:
-            raise StopSeries("Invalid contact window")
-        emit(f"EXPECT {expected:.2f}deg; window={lo}..{hi-1}; pps={speed} SGTHRS={threshold}")
-        command("check", require_ok=True)
-        lines = command(f"probe {sign * hi} {speed} {threshold}")
-        result = evaluate_trial(lines,lo,hi,threshold)
-        emit("RESULT " + " ".join(f"{k}={v}" for k,v in result.items()))
-        return result
-
-    def reference(sign, expected, tol, label):
-        emit(f"REFERENCE {label} direction={sign:+d}")
-        r = approach(sign,expected,tol,1600,15)
-        if r["outcome"] == "CANDIDATE":
-            return r
-        # A CRC-valid zero in RUN may mean a real stall, but requires a
-        # human observation before using it as a positioning reference.
-        if (r["outcome"] == "ZERO" and confirm_zero is not None
-                and r["free_min"] is not None and r["free_min"] >= 38
-                and pulses(expected-tol) <= r["sent"] < pulses(expected+tol)):
-            emit("REFERENCE ZERO: motor disabled; only confirm if physical contact was visibly reached.")
-            if confirm_zero():
-                emit("REFERENCE ZERO visually confirmed; continuing, not counted as SG_LOW.")
-                return r
-        raise StopSeries("Reference not established: " + r["outcome"])
-
-    def recover(sign, expected, r):
-        nonlocal recovery_count
-        if recovery_count >= max_recoveries:
-            raise StopSeries("Recovery budget exhausted")
-        # Previous reference + 45..75deg release establish a local test sector.
-        # Move away even after a miss; never retry directly into the hard stop.
-        # Early stop may leave a gap; estimate from the *commanded* pulse count.
-        # No encoder: if the new reference cannot be found, terminate.
-        residual = max(0.0, expected - r["sent"]/STEPS_PER_DEG)
-        if residual > 75 or expected > 75.1:
-            raise StopSeries("Recovery location uncertain")
-        recovery_count += 1
-        emit(f"RECOVERY {recovery_count}: {r['outcome']}; reverse 45deg, "
-             f"estimated residual={residual:.2f}deg")
-        retreat = release(sign,45)
-        reference(sign,retreat+residual,10,"reacquire")
-
-    def block(sign, speed, threshold):
-        rows = []
-        totals.append((sign,speed,threshold,rows))
-        offsets = (45,60,75,45,60)
-        emit(f"\nSETTING dir={sign:+d} pps={speed} SGTHRS={threshold} repeats={repeats}")
-        for i in range(repeats):
-            emit(f"TRIAL {i+1}/{repeats} offset={offsets[i]}deg")
-            expected = release(sign,offsets[i])
-            r = approach(sign,expected,tolerance,speed,threshold,upper_tol=test_overrun)
-            rows.append(r)
-            if r["outcome"] != "CANDIDATE":
-                recover(sign,expected,r)
-        return rows
-
-    try:
-        reference(direction,start,15,"initial")
-        for idx,sign in enumerate((direction,-direction)):
-            if idx:
-                reference(sign,span,cross_tolerance,"opposite side")
-            for speed in speeds:
-                threshold = THRESHOLD[speed]
-                rows = block(sign,speed,threshold)
-                new = learned_threshold(rows,speed,threshold)
-                if new is not None:
-                    emit(f"LEARN dir={sign:+d} pps={speed}: SGTHRS {threshold}->{new}; "
-                         "repeat complete setting; no current change")
-                    block(sign,speed,new)
-                elif any(r["outcome"] != "CANDIDATE" for r in rows):
-                    emit("LEARN no supported threshold adjustment; retain failure data")
-        emit("SERIES COMPLETE: all scheduled blocks attempted; see SUMMARY.")
-    finally:
-        summary()
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True)
@@ -304,25 +124,18 @@ def main():
     parser.add_argument("--cross-tolerance-deg", type=float, default=12, choices=[5, 8, 12],
                         help="Tolerance for travel between opposite stop sides")
     parser.add_argument("--direction", choices=["+", "-"], default="+")
-    parser.add_argument("--profile", choices=["mixed", "reference", "adaptive", "focus"], default="focus",
-                        help="focus: 800pps test blocks; adaptive: all speeds; reference: 1600pps only")
-    parser.add_argument("--overrun-deg", type=float, choices=[5,10], default=10,
-                        help="focus only: upper travel margin for 800pps tests; default +10 degrees")
-    parser.add_argument("--repeats", type=int, choices=[3,4,5], default=3)
     parser.add_argument("--log", type=pathlib.Path)
     args = parser.parse_args()
     if not 90 <= args.span_deg <= 360 - args.cross_tolerance_deg or not 25 <= args.start_deg <= args.span_deg - 15 or args.start_deg+15>360:
         parser.error("span 90..(360-tolerance), start 25..(span-15) degrees required")
     if args.start_deg < 45:
         parser.error("initial approach needs at least 45 degrees of clear travel")
-    if args.profile in ("adaptive","focus") and args.span_deg < 180:
-        parser.error("Adaptive series requires span >=180 degrees")
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = args.log or pathlib.Path("logs") / f"sgbench_auto_{stamp}.txt"
     path.parent.mkdir(parents=True, exist_ok=True)
     print("DRY, supervised bench only. No pump, no hands near cam. Independent power cutoff accessible.")
     print("First move towards contact in selected DIR. Verify measured distances and direction before arming.")
-    print(f"Span={args.span_deg}deg; first approach={args.start_deg}deg; direction={args.direction}; profile={args.profile}; repeats={args.repeats}; log={path}")
+    print(f"Span={args.span_deg}deg; first approach={args.start_deg}deg; direction={args.direction}; log={path}")
     if input("Type START to authorize the entire bounded test series: ").strip() != "START":
         return 2
     import serial
@@ -368,29 +181,19 @@ def main():
             raise StopSeries("No READY within timeout; no more motion commands")
 
         try:
-            emit(f"SGbench auto focus r4.1 / firmware 1.0.2 expected {datetime.datetime.now().isoformat()} args={vars(args)}")
+            emit(f"SGbench auto 1.0.1 {datetime.datetime.now().isoformat()} args={vars(args)}")
             port.open()
             time.sleep(2)
             port.reset_input_buffer()
             # Read-only handshake, no motion if wrong firmware.
             reply = command("help")
-            if not any("SGbench 1.0.2" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
-                raise StopSeries("Wrong firmware; flash 1.0.2 audit build")
+            if not any("SGbench 1.0.1" in s for s in reply) or not any("probe <signed_steps>" in s for s in reply):
+                raise StopSeries("Wrong firmware; flash 1.0.1 auto-enabled build")
             for cmd in ("current 300", "ramp 200", "confirm 1"):
                 if "Setting changed. Repeat check." not in command(cmd):
                     raise StopSeries("Setting rejected")
-            direction = 1 if args.direction == "+" else -1
-            if args.profile in ("adaptive","focus"):
-                def confirm_zero():
-                    return input("Physical contact visibly reached? Type CONTACT to continue, anything else to abort: ").strip() == "CONTACT"
-                run_adaptive(command, emit, args.span_deg, args.start_deg, args.tolerance_deg,
-                             direction, args.cross_tolerance_deg, args.repeats,
-                             speeds=(800,) if args.profile=="focus" else (1600,1200,800),
-                             confirm_zero=confirm_zero if args.profile=="focus" else None,
-                             test_overrun=args.overrun_deg if args.profile=="focus" else None)
-            else:
-                run_series(command, emit, args.span_deg, args.start_deg, args.tolerance_deg,
-                           direction, args.cross_tolerance_deg, args.profile)
+            run_series(command, emit, args.span_deg, args.start_deg, args.tolerance_deg,
+                       1 if args.direction == "+" else -1, args.cross_tolerance_deg)
             return 0
         except (KeyboardInterrupt, StopSeries, OSError, serial.SerialException) as exc:
             emit(f"SERIES ABORTED: {type(exc).__name__}: {exc}")
@@ -400,7 +203,7 @@ def main():
                     port.flush()
                 except (OSError, serial.SerialException):
                     pass
-            emit("No further automatic motion. Switch power off, verify cam position before restarting.")
+            emit("No automatic retries. Switch power off, verify cam position before restarting.")
             return 1
         finally:
             if port.is_open:

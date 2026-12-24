@@ -67,9 +67,11 @@ bool healthy() {
     return true;
 }
 
-bool configure(uint8_t threshold) {
+bool configure(uint8_t threshold, uint16_t current_ma) {
     halt();
-    report = {0, 0, 0, "IOIN"};
+    report = {0, 0, 0, "current"};
+    if (current_ma < REEF_CURRENT_MIN || current_ma > REEF_CURRENT_MAX) return false;
+    report.stage = "IOIN";
     report.ioin = driver.IOIN();
     if (driver.CRCerror || (report.ioin >> 24) != 0x21U) return false;
     report.stage = "ENN/STEP";
@@ -83,7 +85,7 @@ bool configure(uint8_t threshold) {
     driver.I_scale_analog(false);
     driver.mstep_reg_select(true);
     driver.toff(4);
-    driver.rms_current(REEF_TMC_RMS_MA);
+    driver.rms_current(current_ma);
     driver.microsteps(REEF_MICROSTEPS);
     driver.en_spreadCycle(false);
     driver.pwm_autoscale(true);
@@ -105,8 +107,8 @@ bool configure(uint8_t threshold) {
 bool abort_pending() { return Serial.available() > 0; }
 
 bool start(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us) {
-    if (!ticks || !count || count > REEF_PULSE_MAX || !timeout_us ||
-        timeout_us > 2050000U || abort_pending()) return false;
+    if (!ticks || !count || count > REEF_PROBE_MAX || !timeout_us ||
+        timeout_us > 4250000U || abort_pending()) return false;
     digitalWrite(REEF_STEPPER_DIR_GPIO, positive ? HIGH : LOW);
     digitalWrite(REEF_STEPPER_ENN_GPIO, LOW);
     delay(5);

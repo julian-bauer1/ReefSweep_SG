@@ -1,80 +1,210 @@
-# ReefSweep MINI V5 · StallGuard-Prüfstand 1.0.0
+# ReefSweep MINI V5 · StallGuard-Prüfstand 1.0.1
 
-Diese separate Testfirmware für einen Wemos D1 mini (ESP8266) und einen TMC2209 ersetzt beim Hochladen die Anwendung auf dem Board. Dein ReefSweep-Projekt auf dem PC bleibt getrennt. Es gibt keinen WLAN-Zugang, keine App-Steuerung, kein Auto-Home und keinen gespeicherten Nullpunkt. Das Programm nimmt keine Änderungen an den ReefSweep-Einstellungen im EEPROM vor. Eine Sicherung der vorhandenen Firmware und Konfiguration ist trotzdem sinnvoll.
+Separate Prüfstandsfirmware für Wemos D1 mini ESP8266, WANGCL TMC2209, NEMA11.
+Gleiche Projektstruktur / Pinbelegung wie 1.0.0, kein WLAN, keine App,
+kein Auto-Home, kein EEPROM. Automatische Testserie nur nach explizitem START am PC. **Nur trockener,
+beaufsichtigter Prüfstand.** Geänderte Firmware noch nicht am echten Motor
+validiert. Ziel ist eine kontrollierte, wiederholbare Anschlagabschaltung.
 
-## 1 · In Git Bash flashen
+## 1 · Flashen (Windows / Git Bash)
 
-1. ZIP nach C:\GIT_JB entpacken. Im neuen Ordner ReefSweep_SGbench muss platformio.ini liegen. Den bisherigen Ordner ReefSweep nicht überschreiben.
-2. Alle Versorgungen abschalten. Für den ersten Upload den D1 mini aus dem Aufbau nehmen und allein per USB-Datenkabel verbinden. Einen offenen Monitor mit Strg+C schließen.
-3. In Git Bash den Port prüfen und den Upload für das bestätigte Gerät starten. COM9 ist der zuletzt benutzte Beispielport.
+Vorhandenen Projektordner ReefSweep_SGbench als _1.0.0 sichern oder neuen
+ZIP-Inhalt separat ablegen. ZIP vollständig entpacken; platformio.ini muss
+direkt im Verzeichnis ReefSweep_SGbench liegen. Hauptprojekt ReefSweep
+nicht überschreiben. Wemos alleine über USB anschließen, keine 12 V,
+kein TMC, keine zweite 5-V-Quelle. Vorherigen Monitor mit Strg+C schließen.
 
 ```bash
 cd /c/GIT_JB/ReefSweep_SGbench
 bash scripts/pio.sh device list
-bash scripts/build-flash.sh --port COM9
+bash scripts/build-flash.sh --port COM5
 ```
 
-Der letzte Befehl baut, lädt hoch und öffnet den Monitor mit 115200 Baud, LF und lokalem Echo. Beim ersten Build braucht PlatformIO Internet. Der erste Boottext kann unleserlich erscheinen. Danach kommt „ReefSweep MINI V5 / SGbench 1.0.0“ oder nach Eingabe von `help` die Hilfe. Ein nackter D1 kann noch keinen Treiber bestätigen. Die WLAN-LED wird nicht angesteuert.
-
-Falls der Monitor nicht öffnet, nach dem Upload den Port erneut prüfen und separat starten.
-
+COM5 war zuletzt erfolgreich; bei Änderung den erkannten Port einsetzen.
+Der Build ersetzt beim Upload die laufende App, nicht die PC-Quellen.
+Nach dem Upload öffnet das Skript den Monitor. Manuell:
 ```bash
-bash scripts/pio.sh device monitor -p COM9 -b 115200 --eol LF --echo
+bash scripts/pio.sh device monitor -p COM5 -b 115200 --eol LF --echo
 ```
+Erwartet: SGbench 1.0.1, READY. Falls erste Zeile unleserlich/ungültig,
+auf READY warten, help einzeln von Hand eingeben. Keine Befehlsblöcke
+auf einmal einfügen. CH340 bei erneutem Portfehler: funktionierenden
+Treiber (3.7.2022.1, sofern der bei dir geholfen hat) im Geräte-Manager
+kontrollieren.
 
-Bei „Access denied“ eine zweite Monitorinstanz beenden. Bei „Failed to connect“ USB-Datenkabel, Port und Board prüfen. Den D1 vom Treiber getrennt lassen. Falls die CLI fehlt, zeigt das mitgelieferte pio.sh die Installation für Windows an. Nur kompilieren geht mit `bash scripts/build-flash.sh --build-only`. Das vorgebaute Abbild im Ordner bin dient als Referenz. Das Skript baut aus den Quellen.
-
-## 2 · Vor dem Test mit Motor
-
-USB wieder abziehen. Nur spannungslos verdrahten oder umbauen. Motor sichern, Nabe und Last abnehmen. ENN muss auch beim Booten HIGH bleiben. Externen Pull-up an VIO vorsehen, sofern das konkrete Modul ihn benötigt. Den Treiber nur mit passender Motorversorgung und Logik betreiben. USB-5-V und MP1584-Ausgang nicht parallel verbinden. Für den Monitor am extern versorgten Aufbau den 5-V-Pfad sicher trennen und die Funktion des USB-UART-Adapters prüfen. Alternativ einen separaten 3,3-V-UART-Adapter mit gemeinsamer Masse und ohne Versorgungspin verwenden. Keine zwei TX-Ausgänge zusammenschalten.
+## 2 · Aufbau (unverändert, spannungslos umstecken)
 
 | D1 mini | GPIO | TMC2209 |
 | --- | --- | --- |
 | D5 | 14 | STEP |
 | D6 | 12 | DIR |
 | D7 | 13 | ENN, aktiv LOW |
-| D1 | 5 | RX direkt an PDN_UART |
-| D2 | 4 | TX über insgesamt ca. 1 kΩ an denselben PDN_UART |
+| D1 | 5 | RX direkt PDN_UART |
+| D2 | 4 | TX über insgesamt 1 kΩ an PDN_UART |
 | 3V3 | – | VIO |
 | G | – | gemeinsame Masse |
 
-Motorversorgung VM direkt an 12 V. Den MP1584 vor dem Anschluss des D1 auf 5,0 V einstellen und messen. Die funktionierende UART-Schaltung beibehalten, einen vorhandenen Serienwiderstand nicht doppeln. Das WANGCL-Pinbild muss am tatsächlichen Modul geprüft werden. Voreinstellungen unter src/board/board_profile.h sind UART-Adresse 0, 19200 Baud, R_SENSE 0,11 Ω und ein Sollwert von 300 mA RMS. Vor dem Test mit beiden Shunts und dem Motor abgleichen. Nach Änderungen den Quellstand neu bauen.
+VM 12 V, Elko 100 uF / 35 V nahe VM/GND, ENN Pull-up an VIO.
+Zum USB-Debuggen MP1584 OUT+ zum Wemos physisch trennen/isolieren;
+USB-5V und MP-Ausgang nie parallelschalten. Steckmodule/Motor nicht
+unter Spannung stecken. Mechanische Nocke sichern; Hände fernhalten.
+Not-Aus/Versorgungsabschaltung zugänglich halten; UART-Abbruch ist kein
+Hardware-Not-Aus. Strom-/Temperaturmessung, tatsächliche Motor-/Rsense-
+Spezifikation prüfen; bisheriger Motorwiderstand 8,2 statt 4,8 Ohm
+ungelöst. Deshalb kein höherer Motorstrom als bisher 300 mA Soll-RMS.
 
-## 3 · Erstkontakt
+## 3 · Was ist neu?
 
-Nach jeder Eingabe auf READY warten. Befehle einzeln mit Enter senden. Kein mehrzeiliges Einfügen.
+- Rampenphase START und konstante Fahrt RUN explizit getrennt.
+- CRC-geprüfte plausible SG-Null-/Niedrigwerte während des BEGRENZTEN
+  Anlaufs werden protokolliert, aber nicht mehr als Stall gewertet.
+  UART-Fehler, ungültige SG-Werte (ungerade/>510), Abort, Weg- und
+  Zeitgrenze bleiben wirksam. In RUN stoppt SG=0 sofort als SG_ZERO,
+  auch bei confirm=2; mechanischen Kontakt separat bestätigen.
+- Die Startzone ist nur zulässig, wenn der Weg mechanisch sicher frei ist.
+  Bei 1600 pps / ramp=200 sind es 112 STEP-Flanken (12,6 Grad)
+  plus UART-Abtastlatenz; für Anschlagtest mindestens 20 Grad Abstand.
+- SG_LOW bei SG_RESULT <= 2 * SGTHRS nach Startzone. confirm 1 ist
+  Default und minimiert den Weg gegen Anschlag; confirm 2 braucht zwei
+  niedrige Werte, deren Abfragen mindestens einen vollen Schritt
+  NACH der vorigen Antwort auseinander liegen; hoher Wert setzt zurück.
+- Seek einmalig nach freier Fahrt mit identischer Richtung, Geschwindigkeit,
+  Schwelle und unveränderter Konfiguration. Mindestens 3 unabhängige
+  RUN-Stichproben und SG-Minimum >= 2*Schwelle + 8. Neue check-/settings-
+  Änderung verbraucht alte Freigabe. Kein zweiter seek ohne neue Freifahrt.
+- Free max 800 Impulse; seek nun max 240 Impulse / 27 Grad, mindestens
+  Rampenweg plus 32 Impulse. Beide mit ISR-Hardlimit und Timeout <=2,05 s.
+- Sofort ENN deaktivieren bei Fahrtende, vor Ausgaben und nach Fehler.
+  Kein Haltestrom implementiert: am Anschlag kein weiteres Drücken.
+- Laufzeitparameter ohne EEPROM: current 200..300 (25 mA Schritte,
+  Sollwert, tatsächlicher Strom abhängig von Rsense und Treiberquantisierung),
+  ramp 100/200/300/400 (pps Zunahme pro Vollschritt), confirm 1/2.
+  Änderungen erfordern neues check; Reset setzt 300/200/1.
+- Log ergänzt: gate, startup_zero, baseline_min, first_low_step/us,
+  decision_step/us, disabled_us, extra_after_decision, START/RUN-Phase.
+  Zeit ab Beginn der Messschleife nach Start, NICHT physische Kontaktzeit.
+  Angezeigte Abschaltzeit ist Software-Zeit nach ENN-Deaktivierung,
+  bei normalem Pulsende eine obere Schranke, keine Oszilloskopmessung.
+  UART-Werte mit 8-9 ms Latenz bei altem realen Log; nach Maximalweg
+  eingetroffene Antworten sind keine gültige Anschlagmessung.
 
-1. `check` prüft IOIN, ENN/STEP, Schreibzähler, Mikroschritte und Treiberstatus bei deaktiviertem Ausgang. Erst bei „UART OK. Outputs disabled.“ fortfahren. Bei einem Fehler die komplette Zeile mit stage, IOIN, DRV_STATUS und GSTAT aufheben. IOIN deutet auf Versorgung, Adresse oder UART, ENN/STEP auf einen unerwarteten Pinpegel. Ein fehlgeschlagener Test sperrt die Bewegung.
-2. Ohne Nocke bei freier Welle `free 40 400 5` senden. Das entspricht bei 1,8° und 1/16-Mikroschritten etwa 4,5°. Bei diesem kurzen Test ist next_seek=blocked normal. Danach kann `free -40 400 5` die Gegenrichtung prüfen.
-3. Erst bei einwandfreiem Lauf und genügend Freiraum `free 240 800 5` einzeln testen. Das entspricht 27°. Die Schwelle 5 ist ein Testwert. Die CSV-Zeilen enthalten Zeit in µs, Impulszähler vor und nach der UART-Abfrage und den StallGuard-Wert. Bei Unsicherheit die Messreihe auswerten, bevor die Nocke angebaut wird.
+## 4 · Anschlagtest vor PCB-Bestellung
 
-## 4 · Begrenzte Suche
+Stets einzelnen Befehl senden und READY abwarten. Ersten Test in freiem
+Raum, Nocke abnehmen und Welle markieren. ESP startet ohne Bewegung.
 
-Syntax für beide Fahrarten ist `free|seek <signierte Impulse> <Zielimpulse/s> <Schwelle>`. Erlaubt sind 1 bis 800 Impulse pro Befehl in jeder Richtung, 400, 800, 1200 oder 1600 Impulse/s und Schwellen von 1 bis 255. 2400 und 3200 sind nur für freie Fahrt ohne Nocke vorgesehen. Der Start erfolgt mit 400 Impulsen/s, alle 16 Impulse steigt der Zielwert um 200. Die ersten 16 Impulse liefern keine ausgewertete Probe.
-
-Nur nach einer sauberen Freifahrt und mindestens drei um je einen Vollschritt getrennten Messungen im konstanten Bereich erscheint next_seek=allowed-once. Genau eine Suche mit gleicher Richtung, Frequenz und Schwelle ist dann möglich. Den ersten Test im freien Raum durchführen. Zum Beispiel entsprechen `seek 160 800 5` insgesamt 18° Weg. Diese Zahl setzt einen vorher kontrollierten Freiraum voraus. Bei montierter Nocke nur aus ausgemessener Ausgangsstellung, mit beendeter Rampe vor dem Kontakt und minimalem Überweg testen. Keine automatische Rückfahrt. Keine Freigabe für eine volle Referenzfahrt. Nie mit der Hand abbremsen.
-
-| Meldung | Bedeutung |
-| --- | --- |
-| PULSE_LIMIT | Vorgegebene Zahl der STEP-Flanken erreicht. Kein Nachweis der mechanischen Position. |
-| SG_LOW | Ein ausgewerteter Messwert liegt bei oder unter dem Doppelten der Schwelle. Kontakt prüfen. |
-| LOW_IN_RAMP | Früher niedriger Wert bei der Suche. Kein gültiger Anschlag. |
-| ZERO_OR_INVALID | Null oder unplausibler Wert. Keine Position übernehmen. |
-| ABORT | Eingabe erkannt. Bei gepufferten Zeichen ist ein neues check nötig. |
-| TIME_LIMIT, BUFFER_LIMIT | Messung abgebrochen, Aufbau und Diagnose prüfen. |
-| CONFIG_FAULT, DRIVER_OR_UART_FAULT | Treiber oder Bus prüfen, danach check wiederholen. |
-
-Die Zeitgrenze wird in der Hauptschleife und im Timer geprüft. Beim Empfang eines Zeichens bricht die Hauptschleife nach Rückkehr aus dem laufenden UART-Zugriff ab. Das ist kein Hardware-Not-Aus. Der Motor wird am Ende stromlos. Es gibt keine Überwachung des Gesamtwegs über mehrere Befehle oder einer tatsächlichen Wellenposition. Nur für trockene Prüfstandsversuche.
-
-## Zurück zu ReefSweep
-
-Den Port schließen, sämtliche Versorgungen trennen und den D1 wieder separat per USB verbinden. Für deinen vorherigen Stand mit dem richtigen lokalen Projekt und dem bestätigten Port arbeiten. Die alte Konfiguration kann Auto-Home auslösen. Vor dem erneuten Zusammensetzen Nabe abnehmen und Einstellungen kontrollieren.
-
-```bash
-cd /c/GIT_JB/ReefSweep
-bash scripts/pio.sh run -e d1_mini_stepper -t upload --upload-port COM9
+```text
+help
+settings
+check
+free 240 1600 15
+free -240 1600 15
 ```
 
-## Aufbau und Prüfumfang
+Nur bei UART OK, freien Fahrten und PULSE_LIMIT sowie next_seek=allowed-once
+fortfahren. Das SG-Minimum muss mindestens 38 betragen (2*15 + 8).
+Einmal den Versuch ohne Nocke als Kontrolltest durchführen: seek mit
+gleicher Richtung wie unmittelbar vorangehende free, freier Weg >22,5 Grad,
+erwartet PULSE_LIMIT, nicht SG_LOW. Dann ausschalten und Nocke montieren.
 
-Die Ordner entsprechen dem ReefSweep-Aufbau. lib/reef_core und lib/reef_app enthalten Ablauf und Grenzwerte in C. lib/reef_hal enthält die Schnittstelle, src/platform den Timer und die TMC-Anbindung in C++. Die D1-Konfiguration verwendet espressif8266 4.2.1 und TMCStepper 0.7.3. Das Ziel mini_v5_bench aus dem Druckpaket ist als Alias vorhanden. Native Logiktests laufen mit `bash scripts/host-tests.sh` und GCC. Der Zielbuild und eine Simulation mit der Treiberbibliothek wurden geprüft. Ein realer Upload, das UART-Timing am Modul und mechanische Anschlagtests stehen aus.
+### Ein Versuch am Anschlag (Default ramp=200, current=300, confirm=1)
+
+1. Stromlos Nocke sicher befestigen, mechanische Kontaktstellung markieren.
+   Tatsächliche Drehrichtung prüfen, sicheren Schaltweg zur Abschaltung
+   vorsehen. Nocke 47 Grad vor dem zu prüfenden Anschlag positionieren.
+2. Einschalten. check. Keine Auto-Bewegung.
+3. free 240 1600 15 (27 Grad) zum Anschlag. Bei negativer Richtung
+   free -240 1600 15. Danach ca. 20 Grad echter Freiraum messen!
+   Wenn Nocke nicht genau dort steht, Versuch abbrechen und stromlos
+   neu ausrichten. Keine weitere Freifahrt Richtung Anschlag anhängen.
+4. Nur wenn PULSE_LIMIT, completed=240, next_seek=allowed-once,
+   genau einmal seek 200 1600 15 (bzw. seek -200 1600 15).
+   Maximaler Sollweg 22,5 Grad; nominell 2,5 Grad Überweg bei wirklich
+   gemessenen 20 Grad Freiraum. Keine weiteren seek-Kommandos.
+5. Nocke muss sichtbar ankommen, die Firmware muss SG_LOW melden
+   und vor der Weggrenze abschalten. SG_ZERO ist Schutzstopp, aber nicht
+   gleichwertiger Beleg einer regulären Schwellenerkennung. PULSE_LIMIT
+   bedeutet keine erfolgreiche Erkennung; keine Wiederholung gegen
+   den bereits berührten Anschlag. Mechanische Schäden, Fehlauslösung
+   vor Kontakt, UART-Fehler oder kein Stopp: Versuchsreihe unterbrechen.
+6. Versorgung AUS, Nocke manuell zurück in sicheren Startbereich für
+   nächste Fahrt. Nicht gegen einen unter Spannung stehenden Motor drehen.
+   Nach Neustart check und Ablauf wiederholen. Zweite Richtung analog.
+
+Zunächst 1x je Richtung beobachten; dann 5x je Richtung, bei Erfolg
+auf 10x je Richtung ausbauen, abwechselnd. Protokoll vollständig speichern.
+Keine unbeaufsichtigten Serien. Automatische Rückfahrt ausschließlich im gesonderten Prüfskript unten. Vorläufig
+erwartet freier SG-Bereich 46..74 aus realem 1.0.0-Log, Kontaktwert 26,
+Schwelle 15 als Hypothese. Kein Nachweis der mechanischen Position durch
+STEP-Zähler! Freigabeziel 10/10 je Richtung mit beobachtetem Kontakt,
+kein Fehlstopp, kein PULSE_LIMIT, kein Treiberfehler/Schaden.
+Wenn SG_LOW vor Berührung auftritt oder am Anschlag kein SG_LOW entsteht,
+nicht Frequenz/Strom/Schwelle blind ändern; Logs auswerten. Kein Beweis,
+dass StallGuard auch unter Pumpenlast bzw. im Gehäuse funktioniert.
+
+## 5 · Automatischer Test (12 Fahrten, je 6 pro Richtung)
+
+Nur trockener, beaufsichtigter Prüfstand ohne Pumpe. Keine Freigabe für
+unbeaufsichtigten Lauf. Nocke stromlos etwa 180° vor der ersten Kontaktseite
+positionieren (bei 340° Gesamtweg ungefähr die Mitte). Der tatsächliche
+freie Winkel muss ungefähr 330–350° betragen; bei abweichender Mechanik
+`--span-deg` und `--start-deg` korrigieren. In erster Runde Richtung
+mit einer vorherigen freien Einzelfahrt (Nocke ab bzw. sicher frei) prüfen.
+Bei Kontakt, der nicht sofort zu Abschaltung führt, Versorgung ausschalten.
+
+Flashen wie oben, aber Monitor nicht starten bzw. mit Ctrl+C schließen:
+
+```bash
+bash scripts/build-flash.sh --port COM5 --no-monitor
+bash scripts/auto-stallguard.sh --port COM5 --span-deg 340 --start-deg 180
+```
+
+START eingeben. Abbruch: Strg+C oder unabhängige Spannungsabschaltung.
+Erster Sollweg 180° ±15°, Übergang zur gegenüberliegenden Anschlagseite
+340° ±12°, kurze Wiederholungen ±5°. Bei genauer gemessenem Hauptwinkel
+`--cross-tolerance-deg 5` wählen. Wenn erste Richtung negativ sein soll,
+`--direction=-` ergänzen. 3200 STEP pro Umdrehung (1,8° Motor, 16 µSteps,
+direkter Antrieb). Kein Encoder: Sollweg ist kein gemessener mechanischer Winkel.
+Kein automatischer Wiederholversuch nach Fehler und kein Fahren nach
+abgebrochenem Kontaktversuch. Neustart nur nach stromloser Neueinstellung.
+
+| Geschwindigkeit | Drehzahl | vorläufiges SGTHRS | SG_LOW bei |
+|---|---:|---:|---:|
+| 800 pps | 15 rpm | 5 | SG_RESULT ≤ 10 |
+| 1200 pps | 22,5 rpm | 9 | SG_RESULT ≤ 18 |
+| 1600 pps | 30 rpm | 15 | SG_RESULT ≤ 30 |
+
+Je zwei Versuche pro Geschwindigkeit und Richtung. Erste Fahrt 180°,
+weitere Fahrten nach Freifahren 30/45/60/75° oder von gegenüberliegendem
+Anschlag. Bei jeder Fahrt wird eine neue UART-Prüfung durchgeführt.
+Rückfahrt vom Kontakt: 1600 pps, 300 mA Soll-RMS, bei Freifahrtende keine
+Haltekraft. Der neue dedizierte `probe`-Befehl fährt ohne Neustart der
+Rampe durchgehend über bis zu 3200 Impulse / 360° bei 800–1600 pps; jede
+Fahrt hat ISR-Pulslimit, unabhängiges Zeitbudget <=4,25s und sofortige
+Abschaltung bei SG_LOW/SG_ZERO/UART-Fehler. Erfordert neues check vor jeder
+erweiterten Suchfahrt. Die normale free/seek-Befehlsgrenze bleibt unverändert.
+Die längere Suchfahrt ist ausdrücklich nur zulässig, wenn der Anlauf
+mechanisch frei ist. Kein automatischer Versuch mit 400 pps, da deine
+bisherigen Freifahrten bei dieser Geschwindigkeit Fehlstopps zeigten.
+
+PC-Skript kontrolliert jede einzelne Antwort auf READY, gültige Treiber-
+Diagnose, SG_LOW im erwarteten Wegfenster und mindestens drei zeitlich
+getrennte freie RUN-Stichproben vor dem Kontaktfenster (Reserve +8).
+Bei SG_ZERO, zu frühem/zu spätem Stopp, PULSE_LIMIT, unzureichender
+Baseline, Timeout oder UART-Fehler wird die Reihe beendet. Die physische
+Anschlaglage ist nicht durch Software messbar: CANDIDATE ist ein
+plausibler Schwellwertstopp, nicht die Garantie tatsächlicher Berührung.
+Beobachte jeden Kontakt; bei Abweichung sofort abbrechen. Das Protokoll
+steht in logs/sgbench_auto_YYYYMMDD_HHMMSS.txt; bitte vollständig senden.
+Host-Skripttests: `python tests/native/test_auto.py`. Keine Hardwaretests
+durchgeführt; die Schwellen sind Hypothesen aus deinen bisherigen Daten.
+
+## 6 · Entwicklerstruktur
+
+lib/reef_core (C: Bewegungsplanung), lib/reef_app (C: CLI/Controller),
+lib/reef_hal (C: HAL-Schnittstelle), src/platform (C++: Timer/TMCStepper).
+platformio.ini und scripts wie zuvor. Build: espressif8266 4.2.1,
+Arduino ESP8266 3.1.2, TMCStepper 0.7.3. Target d1_mini_stepper,
+mini_v5_bench als Alias. Native Tests: bash scripts/host-tests.sh.
+bin/ enthält vorgebautes Abbild, SHA256SUMS; Build-Flash baut aus Quellen.
+QA enthält Tests und Build-Report, kein Nachweis echter Hardwareausführung.

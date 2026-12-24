@@ -11,12 +11,24 @@ char line[64];
 size_t length = 0;
 bool invalid = false, cr = false;
 
+void settings() {
+    Serial.printf("current=%u mA RMS requested; ramp=%u pps/fullstep; confirm=%u; outputs=disabled\n",
+                  bench.current_ma, bench.ramp_increment, bench.confirmations);
+    Serial.printf("checked=%s next_seek=%s\n", bench.checked ? "yes" : "no",
+                  bench.allow_seek ? "allowed-once" : "blocked");
+}
+
 void help() {
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
     Serial.println("Dry bench only. No auto-home. Use LF. Send ONE line, then wait for READY.");
     Serial.println("check  |  free <signed_steps> <pps> <threshold>  |  seek <same format>");
-    Serial.printf("TMC address %u, %u baud, target %u mA. Verify sense resistors.\n",
-                  REEF_TMC_ADDRESS, REEF_TMC_UART_BAUD, REEF_TMC_RMS_MA);
+    Serial.println("probe <signed_steps> <800|1200|1600> <threshold> | supervised auto script only; check before each probe");
+    Serial.println("settings | current <200..300, step 25> | ramp <100|200|300|400> | confirm <1|2>");
+    Serial.println("Free <=800 pulses, seek <=240 pulses. Seek requires clean free with identical direction/pps/threshold/settings.");
+    Serial.println("WARNING: startup has a bounded SG blanking zone. Verify clear path before each move.");
+    Serial.printf("TMC address %u, %u baud. Verify sense resistors.\n",
+                  REEF_TMC_ADDRESS, REEF_TMC_UART_BAUD);
+    settings();
 }
 
 void diagnostics() {
@@ -28,8 +40,22 @@ void diagnostics() {
 void execute() {
     const auto *hw = reef_stepper_hal();
     ReefMove move = {};
-    switch (invalid ? REEF_INVALID : reef_cli_parse(line, &move)) {
+    uint16_t value = 0;
+    switch (invalid ? REEF_INVALID : reef_cli_parse(line, &move, &value)) {
         case REEF_HELP: help(); break;
+        case REEF_SETTINGS: settings(); break;
+        case REEF_CURRENT:
+        case REEF_RAMP:
+        case REEF_CONFIRM: {
+            ReefCommand cmd = reef_cli_parse(line, &move, &value);
+            hw->halt();
+            bool ok = cmd == REEF_CURRENT ? reef_set_current(&bench, value) :
+                      cmd == REEF_RAMP ? reef_set_ramp(&bench, value) :
+                      reef_set_confirmations(&bench, value);
+            Serial.println(ok ? "Setting changed. Repeat check." : "Invalid setting.");
+            settings();
+            break;
+        }
         case REEF_CHECK:
             Serial.println(reef_check(&bench, hw) ? "UART OK. Outputs disabled."
                                                   : "Check failed. Outputs disabled.");
@@ -41,14 +67,25 @@ void execute() {
                 reef_reason(stop), (unsigned)bench.sent, (unsigned)bench.plan.count,
                 (unsigned)bench.valid, bench.valid ? (unsigned)bench.minimum : 0U,
                 bench.allow_seek ? "allowed-once" : "blocked");
+            if (stop != REEF_BLOCKED) {
+                Serial.printf("gate=%u startup_samples=%u startup_zero=%u current_ma=%u ramp=%u confirm=%u threshold=%u baseline_min=%u\n",
+                    bench.plan.plateau + REEF_MICROSTEPS, bench.startup_samples, bench.startup_zero,
+                    bench.current_ma, bench.ramp_increment, bench.confirmations, move.threshold,
+                    bench.allow_seek || move.seek ? bench.baseline_min : 0U);
+                Serial.printf("first_low_us=%lu first_low_step=%u decision_us=%lu decision_step=%u disabled_us=%lu extra_after_decision=%u\n",
+                    (unsigned long)bench.first_low_us, bench.first_low_step,
+                    (unsigned long)bench.decision_us, bench.decision_step,
+                    (unsigned long)bench.disabled_us,
+                    bench.decision_step && bench.sent >= bench.decision_step ? bench.sent - bench.decision_step : 0U);
+            }
             if (stop == REEF_BLOCKED)
-                Serial.println("Run check then free with same direction, pps and threshold.");
+                Serial.println("No movement. Repeat check then clean free with same direction/pps/threshold; verify clear startup path and seek length.");
             else diagnostics();
-            if (bench.used) Serial.println("time_us;step_before;step_after;SG_RESULT");
+            if (bench.used) Serial.println("time_us;step_before;step_after;SG_RESULT;phase");
             for (unsigned i=0; i<bench.used; ++i) {
                 const auto &s=bench.samples[i];
-                Serial.printf("%lu;%u;%u;%u\n",(unsigned long)s.us,(unsigned)s.first,
-                              (unsigned)s.last,(unsigned)s.sg);
+                Serial.printf("%lu;%u;%u;%u;%s\n",(unsigned long)s.us,(unsigned)s.first,
+                              (unsigned)s.last,(unsigned)s.sg,s.settled ? "RUN" : "START");
                 yield();
             }
             break;
@@ -67,6 +104,7 @@ void execute() {
 }
 
 void setup() {
+    reef_init(&bench);
     reef_stepper_init();
     Serial.begin(115200);
     Serial.println();
