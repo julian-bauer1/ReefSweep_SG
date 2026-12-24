@@ -233,9 +233,12 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop)
     if(!start_mode(b.plan.positive,b.plan.half_ticks,b.plan.count,b.plan.timeout_us,resume)) return false;
     b.minimum=UINT16_MAX;
     stop=reef_measure(&b,&hal,&m,micros());
+    b.sent=sent;
     if(stop!=REEF_SG_ZERO && stop!=REEF_SG_LOW) return false;
+    report.stage="HOLD_WRITE";
     if(!hold_end()) return false;
     b.sent=sent;
+    report.stage="STEP_AFTER_DECISION";
     if(b.sent!=b.decision_step || !healthy() || abort_pending()) return false;
     delay(160);
     if(!holding || abort_pending() || !healthy()) return false;

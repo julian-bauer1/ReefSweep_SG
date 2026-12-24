@@ -1,6 +1,6 @@
 {
   "name": "ReefCore",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Pulse timing and movement limits",
   "build": {
     "includeDir": "src"
