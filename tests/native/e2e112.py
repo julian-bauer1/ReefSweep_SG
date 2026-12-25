@@ -40,7 +40,7 @@ class Port:
         data = self.proc.stdout.readline()
         if not data:
             raise RuntimeError('mock quit')
-        return data.replace(b'1.0.14 |',b'1.0.12 |')  # replay the previous host protocol
+        return data.replace(b'1.0.15 |',b'1.0.12 |')  # replay the previous host protocol
 
 
 class Test112(unittest.TestCase):

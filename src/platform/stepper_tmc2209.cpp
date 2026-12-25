@@ -28,10 +28,36 @@ uint16_t freeze_step(){
 volatile bool running = false, high = false, expired = false;
 volatile uint32_t started = 0, budget = 0;
 
+// Hold watchdog. ENN goes HIGH only after the full hold time has really passed.
+// The core disables the timer1 edge interrupt before it calls a single-shot ISR,
+// so an early interrupt must RE-ARM the remaining time, not just return.
+volatile uint32_t holdStart=0, holdCycles=0, holdShift=0;
+volatile uint32_t earlyIrq=0, earlyUs=0;
+volatile bool holdExpired=false;
+static_assert(F_CPU==80000000UL,"hold watchdog assumes CPU cycles == timer APB cycles");
+static const uint32_t HOLD_SLACK=F_CPU/1000; // 1 ms
+
+static inline __attribute__((always_inline)) void arm_hold(uint32_t ticks,uint32_t shift){
+    holdShift=shift;            // timer divider as a power of two
+    holdCycles=ticks<<shift;
+    holdExpired=false;
+    holdStart=esp_get_cycle_count();
+    holding=true;
+    timer1_write(ticks);
+}
+
 void IRAM_ATTR pulse_isr() {
     if (holding) {
+        const uint32_t elapsed=esp_get_cycle_count()-holdStart;
+        if (elapsed+HOLD_SLACK < holdCycles) { // stale step interrupt
+            ++earlyIrq;
+            earlyUs=elapsed/(F_CPU/1000000UL);
+            timer1_write((holdCycles-elapsed)>>holdShift);
+            return;
+        }
         GPOS=ENN;
         holding=false;
+        holdExpired=true;
         return;
     }
     if (!running) return;
@@ -47,8 +73,7 @@ void IRAM_ATTR pulse_isr() {
         high = false;
         if (sent == cap) {
             if (fixedTarget) {
-                holding=true;
-                timer1_write(500000); // 100 ms to transfer to the hold watchdog
+                arm_hold(500000,4); // TIM_DIV16: 100 ms to transfer to the hold watchdog
             } else GPOS = ENN;
             running = false;
         } else {
@@ -76,6 +101,9 @@ void halt() {
     timer1_disable();
     xt_wsr_ps(state);
 }
+
+const char *faultName=nullptr;
+bool fail(const char *why){ if(!faultName) faultName=why; return false; } // first cause wins
 
 bool healthy() {
     report.stage = "DRV_STATUS";
@@ -149,9 +177,10 @@ bool abort_pending() { return Serial.available() > 0; }
 
 bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t timeout_us, bool resume,bool fixed=false,bool fullWait=false) {
     if (!ticks || !count || count > REEF_PROBE_MAX || !timeout_us ||
-        timeout_us > 4250000U || abort_pending()) return false;
+        timeout_us > 4250000U) return fail("start-args");
+    if (abort_pending()) return fail("serial-abort");
     digitalWrite(REEF_STEPPER_DIR_GPIO, positive ? HIGH : LOW);
-    if (resume!=holding) return false;
+    if (resume!=holding) return fail(holdExpired ? "hold-watchdog-expired" : "start-hold-state");
     // Verify actual pin state at the driver against expected ENN.
     // IOIN bit 9: DIR, bit 7: STEP, bit 0: ENN.
     report.stage = "DIR-verify";
@@ -159,15 +188,16 @@ bool start_mode(bool positive, const uint16_t *ticks, uint16_t count, uint32_t t
     report.start_ioin_valid = !driver.CRCerror && (report.start_ioin >> 24)==0x21U;
     if (!report.start_ioin_valid || bool(report.start_ioin & 1U)==resume ||
         (report.start_ioin & 0x80U) || ((report.start_ioin & 0x200U)!=0) != positive)
-        return false;
+        return fail("start-dir-verify");
     report.stage = "GSTAT-prestart";
     report.gstat = driver.GSTAT();
-    if (driver.CRCerror || (report.gstat & 7U) || abort_pending()) return false;
+    if (driver.CRCerror || (report.gstat & 7U)) return fail("start-gstat");
+    if (abort_pending()) return fail("serial-abort");
     if (!resume) digitalWrite(REEF_STEPPER_ENN_GPIO, LOW);
     delay(resume && !fullWait ? 5 : 150); // StealthChop: standstill with current before the first step
-    if (abort_pending()) { halt(); return false; }
+    if (abort_pending()) { halt(); return fail("serial-abort"); }
     const uint32_t state = xt_rsil(15);
-    if (resume && !holding) { xt_wsr_ps(state); return false; }
+    if (resume && !holding) { xt_wsr_ps(state); return fail("hold-watchdog-expired"); }
     timer1_disable();
     holding=false;
     table = ticks;
@@ -222,9 +252,8 @@ static bool hold_end(bool fixed, bool keepCurrent=false) {
     running=false;
     GPOC=STEP;
     timer1_disable();
-    holding=true;
     timer1_enable(TIM_DIV256,TIM_EDGE,TIM_SINGLE);
-    timer1_write(937500); // 3 s at 80 MHz / 256
+    arm_hold(937500,8); // 3 s at 80 MHz / 256
     xt_wsr_ps(state);
     if(keepCurrent) return holding; // preserve identical IHOLD and IRUN in the split test
     const uint8_t before=driver.IFCNT();
@@ -285,28 +314,34 @@ static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
     const bool onContact=leg==Leg::HoldAtZero || leg==Leg::SweepStart || leg==Leg::SweepSeek;
     const bool resume=leg==Leg::RestartOn || chain;
     const bool restart=resume || leg==Leg::RestartOff;
-    if(holding!=resume || (ma!=200 && ma!=250 && ma!=300)) return false;
+    if(holding!=resume) return fail(holdExpired ? "hold-watchdog-expired" : "leg-hold-state");
+    if(ma!=200 && ma!=250 && ma!=300) return fail("leg-current");
     const unsigned scale=ma==200?5:ma==250?7:8;
     const ReefMove m={int16_t(delta),uint16_t(pps),1,false,delta>REEF_PULSE_MAX || delta<-REEF_PULSE_MAX};
-    if(!reef_plan_make(&m,&b.plan,b.ramp_increment)) return false;
+    if(!reef_plan_make(&m,&b.plan,b.ramp_increment)) return fail("leg-plan");
     if(!restart){
-        if(!configure(m.threshold,ma)) return false;
+        if(!configure(m.threshold,ma)) return fail("configure"); // see stage=
         const uint8_t before=driver.IFCNT();
-        if(driver.CRCerror) return false;
+        if(driver.CRCerror) return fail("current-write");
         driver.IHOLD_IRUN(scale*0x101U);
         const uint8_t after=driver.IFCNT();
-        if(driver.CRCerror || uint8_t(after-before)!=1) return false;
-    } else if(!healthy() || driver.irun()!=scale || driver.CRCerror) return false;
-    if(reefStats.timeouts || reefStats.bad || !start_mode(b.plan.positive,b.plan.half_ticks,
-            b.plan.count,b.plan.timeout_us,resume,retain,restart)){ halt(); return false; }
+        if(driver.CRCerror || uint8_t(after-before)!=1) return fail("current-write");
+    } else if(!healthy() || driver.irun()!=scale || driver.CRCerror) return fail("health-before-leg");
+    if(reefStats.timeouts || reefStats.bad){ halt(); return fail("uart-before-start"); }
+    if(!start_mode(b.plan.positive,b.plan.half_ticks,
+            b.plan.count,b.plan.timeout_us,resume,retain,restart)){ halt(); return fail("start"); }
     const uint32_t t0=micros();
     bool ok=true;
     while(running){
-        if(abort_pending() || uint32_t(micros()-t0)>b.plan.timeout_us){ ok=false; break; }
+        if(abort_pending()){ ok=fail("serial-abort"); break; }
+        if(uint32_t(micros()-t0)>b.plan.timeout_us){ ok=fail("leg-timeout"); break; }
         const uint16_t first=sent;
         if(first<REEF_MICROSTEPS){ yield(); continue; }
         uint16_t sg=0;
-        if(!read_sg(&sg) || sg>510 || (sg&1U) || reefStats.bad || reefStats.timeouts || b.used>=REEF_SAMPLE_MAX){ ok=false; break; }
+        if(!read_sg(&sg)){ ok=fail("sg-crc"); break; }
+        if(sg>510 || (sg&1U)){ ok=fail("sg-range"); break; }
+        if(reefStats.bad || reefStats.timeouts){ ok=fail("uart"); break; }
+        if(b.used>=REEF_SAMPLE_MAX){ ok=fail("sample-overflow"); break; }
         const uint16_t last=sent;
         if(running && b.used<REEF_SAMPLE_MAX)
             b.samples[b.used++]={uint32_t(micros()-t0),first,last,sg,first>=b.plan.plateau+REEF_MICROSTEPS};
@@ -315,13 +350,25 @@ static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
         yield();
     }
     // A held reversal is allowed only at a plausible, settled SG stop.
-    const bool keep=ok && ((retain && !hit && hold_end(true,true)) ||
-        (onContact && hit && sent>=lower && sent<=upper && hold_end(false,true)));
+    bool keep=false;
+    if(expired) fail("move-watchdog-expired");
+    else if(ok && retain){
+        if(hit) fail("unexpected-contact");
+        else if(!(keep=hold_end(true,true))) fail("hold-transition");
+    } else if(ok && onContact){
+        if(!hit) fail("no-contact");
+        else if(sent<lower) fail("contact-too-early");
+        else if(sent>upper) fail("contact-too-late");
+        else if(!(keep=hold_end(false,true))) fail("hold-transition");
+    }
     if(!keep) halt();
     b.sent=sent;
-    const bool valid=ok && (!(retain || onContact) || keep) && !expired && (hit || sent==b.plan.count)
-        && b.used && b.samples[b.used-1].settled && healthy() && !abort_pending()
-        && !reefStats.bad && !reefStats.timeouts;
+    bool valid=ok && (!(retain || onContact) || keep) && !expired;
+    if(valid && !hit && sent!=b.plan.count) valid=fail("pulse-count");
+    if(valid && (!b.used || !b.samples[b.used-1].settled)) valid=fail("no-settled-sample");
+    if(valid && !healthy()) valid=fail("health-after-leg");
+    if(valid && abort_pending()) valid=fail("serial-abort");
+    if(valid && (reefStats.bad || reefStats.timeouts)) valid=fail("uart");
     if(!valid) halt();
     return valid;
 }
@@ -355,18 +402,27 @@ bool reef_sweep_leg(ReefBench &b,int delta,bool first,bool seek,unsigned lower,u
     hit=false;
     const unsigned count=delta<0?unsigned(-delta):unsigned(delta);
     if((first && !seek) || count<128 || count>3120 ||
-       (seek && (!lower || lower>upper || upper>=count))){halt();return false;}
+       (seek && (!lower || lower>upper || upper>=count))){halt();return fail("leg-args");}
     Leg leg=first?Leg::SweepStart:(seek?Leg::SweepSeek:Leg::SweepFree);
     bool ok=segment(b,delta,1200,250,true,hit,leg,lower,upper);
-    if(!ok || hit!=seek || !holding){halt();return false;}
+    if(!ok){halt();return fail("leg");}
+    if(hit!=seek){halt();return fail(hit?"unexpected-contact":"no-contact");}
+    if(!holding){halt();return fail(holdExpired?"hold-watchdog-expired":"hold-lost");}
     // Verify ENN and STEP while held, including the first accepted move.
     uint32_t pins=driver.IOIN();
     if(driver.CRCerror || (pins>>24)!=0x21U || (pins&0x81U) ||
        bool(pins&0x200U)!=(delta>0) || !holding || abort_pending()){
-        halt();return false;
+        halt();return fail("held-pins");
     }
     return true;
 }
+
+const char *reef_fault(){ return faultName ? faultName : "none"; }
+void reef_fault_reset(){ faultName=nullptr; holdExpired=false; }
+bool reef_fail(const char *why){ return fail(why); }
+unsigned reef_early_irq(){ return earlyIrq; }
+unsigned reef_early_us(){ return earlyUs; }
+void reef_early_reset(){ earlyIrq=0; earlyUs=0; }
 
 int reef_phase(){ // electrical position 0..1023, -1 on UART error
     const uint16_t v=driver.MSCNT();

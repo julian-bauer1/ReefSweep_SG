@@ -15,7 +15,8 @@ static std::string command(std::string s){
 int main(int argc,char **argv){
     setup();
     if(argc>1){
-        if(!strcmp(argv[1],"sweep")){
+        if(!strcmp(argv[1],"sweep") || !strcmp(argv[1],"stale")){
+            if(argv[1][1]=='t')onUnlock=[](){static bool busy=false;if(holding && !running && !busy && lastTimer==937500){busy=true;tick();busy=false;lastTimer=0;}};
             farStop=2920;ackMode=5;
         }
         char cmd[80];
@@ -29,25 +30,54 @@ int main(int argc,char **argv){
         }
         return 0;
     }
-    for(int test=0;test<7;test++){
-        pos=1460;thresholdPos=0;farStop=2920;steps=0;
-        if(test==4)farStop=2500;
-        if(test==5)farStop=4000;
-        if(test==6)thresholdPos=800;
-        ackMode=test==1?0:test==2?2:test==3?3:4;
+    // 1) hold watchdog: stale interrupts are re-armed, the real expiry still cuts
+    halt(); reef_early_reset();
+    digitalWrite(13,LOW); running=true; sent=10; cap=100; expired=false;
+    assert(hold_end(false,true));
+    tick();                                   // stale interrupt, no time passed
+    assert(holding && enabled() && reef_early_irq()==1 && lastTimer==937500);
+    nowMs+=1000; tick();                      // second one after 1 s
+    assert(holding && enabled() && reef_early_irq()==2 && lastTimer==625000);
+    nowMs+=1998; tick();                      // 2 ms before the end: still early
+    assert(holding && enabled());
+    nowMs+=2; tick();                         // 3 s: real watchdog
+    assert(!holding && !enabled() && holdExpired);
+    puts("PASS 115 watchdog keeps 3 s and cuts power");
+    // 2) whole runs, with and without a stale interrupt at every hold transition
+    for(int stale=0;stale<2;stale++){
+        static bool armed; armed=true;
+        onUnlock=stale?+[](){
+            if(holding && !running && armed && lastTimer==937500){armed=false;tick();armed=true;lastTimer=0;}
+        }:nullptr;
+        pos=1460;thresholdPos=0;farStop=2920;ackMode=4;
         assert(command("check").find("CHECK OK")==0);
-        enables=disables=ackCount=0;
-        const auto report=command("sweep114");
-        assert(enables==1 && disables==1);
-        if(test==0){
-            assert(report.find("FINISH OK 51")!=std::string::npos && ackCount==50);
-            assert(pos>=1452 && pos<=1468);
-        }else{
-            assert(report.find("FINISH FAIL")!=std::string::npos);
-            if(test<4)assert(steps<1500);
+        enables=disables=0;
+        auto report=command("sweep115");
+        assert(report.find("FINISH sweep OK 302")!=std::string::npos);
+        assert(enables==1 && disables==1 && pos>=1452 && pos<=1468);
+        assert(stale ? reef_early_irq()>300 : reef_early_irq()==0);
+        for(int i=0;i<30;i++){
+            assert(command("check").find("CHECK OK")==0);
+            report=command("init115 1460");
+            assert(report.find("FINISH init OK 2")!=std::string::npos);
         }
     }
-    puts("PASS 114 single continuous enable, center, timeout, abort, hold loss, early and missing stops");
+    onUnlock=nullptr;
+    // 3) every failure names its cause
+    struct Case{int start,far,zero,ack;const char *fault;} cases[]={
+        {1460,2920,0,0,"ack-or-hold-lost"},{1460,2920,0,3,"ack-or-hold-lost"},
+        {1460,2500,0,4,"contact-too-early"},{1460,4000,0,4,"no-contact"},
+        {1460,2920,800,4,"contact-too-early"},{1460,2920,-500,4,"no-contact"},
+        {1626,2920,0,4,"contact-too-late"}};
+    for(auto &c:cases){
+        pos=c.start;thresholdPos=c.zero;farStop=c.far;ackMode=4;
+        assert(command("check").find("CHECK OK")==0);
+        ackMode=c.ack;
+        const auto report=command("sweep115");
+        if(report.find(std::string("fault=")+c.fault)==std::string::npos){puts(c.fault);puts(report.substr(report.size()>600?report.size()-600:0).c_str());assert(false);}
+        assert(report.find("FINISH sweep FAIL")!=std::string::npos && !enabled());
+    }
+    puts("PASS 115 sweep, 30 cold starts, stale interrupts, named faults");
     farStop=10000;thresholdPos=0;
     for(auto mode:{"release B 128","release C 128"}){
         bool on=mode[8]=='C';

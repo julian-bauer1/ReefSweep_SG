@@ -37,13 +37,15 @@ static uint32_t millis(){return nowMs;}
 static uint32_t micros(){return nowMs*1000;}
 static uint32_t esp_get_cycle_count(){return nowMs*80000;}
 static uint32_t xt_rsil(int){return 0;}
-static void xt_wsr_ps(uint32_t){}
+static void (*onUnlock)()=nullptr;
+static void xt_wsr_ps(uint32_t){if(onUnlock)onUnlock();}
 static void (*tick)();
 static void timer1_isr_init(){}
 static void timer1_attachInterrupt(void (*f)()){tick=f;}
 static void timer1_enable(int,int,int){}
 static void timer1_disable(){}
-static void timer1_write(unsigned){}
+static unsigned lastTimer=0;
+static void timer1_write(unsigned t){lastTimer=t;}
 static void yield();
 static void delay(unsigned n){nowMs+=n;}
 struct MockSerial {
@@ -66,7 +68,7 @@ struct MockSerial {
             }
             if(ackMode==1) input="ACK 0\n";
             if(ackMode==2) input="!\n";
-            if(ackMode==3){tick();input="ACK 0\n";}
+            if(ackMode==3){nowMs+=3001;tick();input="ACK 0\n";}
         }
     }
 } Serial;

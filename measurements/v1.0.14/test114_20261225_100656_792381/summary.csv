@@ -1,0 +1,3 @@
+step;label;delta;sent;hit;width;mscnt;count;result
+1;home;-1640;1449;1;0;696;140;FAIL
+;abort;;;;;;;RuntimeError('leg 1 home rejected, sent=1449, SG stop=1, width=0')

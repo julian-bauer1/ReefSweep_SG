@@ -39,3 +39,7 @@ Laut Bediener waren 09:18:58, 09:22:50 und 09:23:10 leicht belastet. Die beiden 
 [Summen](../../measurements/v1.0.8/test108_20261224_100007/summary.csv) und [Rohtext](../../measurements/v1.0.8/test108_20261224_100007/serial.txt). A erreichte 28 von 28 Pulslimits ohne SG-Stopp. Die abschließende Sichtangabe n bezieht sich auf die Gruppenfrage. Somit ist eine mechanisch korrekte Rückkehr zur Mitte nicht bestätigt. In C starteten sieben von zehn Fällen. Zwei vollständige Folgen, vier MISSED und ein EARLY. Der Abbruch nach 894 Pulsen kann auch von einer versetzten Ausgangslage stammen. Bei 1200 pps und 200 mA zeigt die letzte Antwort über Puls 1530–1540 SG 16 bei Schwelle 24. Das ist eine Grenzmessung am Limit, kein bestätigter Kontakt. visual=3 für eine einzelne Anfahrt zeigt, warum die alten Eingaben nicht als sichere Kontaktlabels taugen.
 
 Quelle zum Treiber: [TMC2209 Datenblatt Rev. 1.09, Kapitel 11](https://www.analog.com/media/en/technical-documentation/data-sheets/TMC2209_datasheet_rev1.09.pdf). SG_RESULT ist ein Lastindikator. Auslösekriterium SG_RESULT ≤ 2 × SGTHRS. Höhere Schwellen erhöhen die Empfindlichkeit.
+
+## 1.0.14 und 1.0.15
+
+1.0.14: ein Abbruch beim ersten Haltübergang, ein vollständiger Lauf. 1.0.15 ändert den Halte-Watchdog. Siehe [Halten115.md](Halten115.md). Hardwaretest 1.0.15 offen.

@@ -13,6 +13,12 @@ const ReefDriverReport &reef_stepper_report();
 #include "reef_app/controller.h"
 bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,bool fixed=false,unsigned guard=0,unsigned ma=300);
 bool reef_holding();
+const char *reef_fault();        // first abort cause since reef_fault_reset()
+void reef_fault_reset();
+bool reef_fail(const char *why); // records the cause, returns false
+unsigned reef_early_irq();       // early hold interrupts that were re-armed
+unsigned reef_early_us();        // hold time at the latest one
+void reef_early_reset();
 int reef_phase();
 bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit);
 bool reef_split_leg(ReefBench &b,bool powered,bool second,bool &hit);

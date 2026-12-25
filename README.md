@@ -1,5 +1,10 @@
 # ReefSweep MINI V5 · SGbench 1.0.14
 
+## 1.0.15
+
+`bash scripts/run115.sh --centered` (COM5, Nocke auf Mittelmarke). Baut, flasht und testet ohne weitere Eingabe, ca. 15 Minuten. Der Motor bleibt in den 50 Zyklen bestromt. Hosttests: `bash scripts/qa115.sh`. Details: [docs/tests/Halten115.md](docs/tests/Halten115.md).
+
+
 Beide Anschläge mit dauerhaft aktivem Treiber im Testlauf. Zehn Hin- und Rückfahrten, vier Zwischenpositionen, eine Kontrollrunde und eine berechnete Mittelanfahrt. COM5, D1 mini, TMC2209 R110 und 3200 Impulse je Umdrehung. Nur für den trockenen, befestigten Prüfstand mit ungefähr 329° freiem Weg und beiden mechanischen Anschlägen. Die Hostsimulation ist geprüft. Der ESP8266-Build und der Hardwarelauf stehen aus.
 
 ## Start mit Git Bash

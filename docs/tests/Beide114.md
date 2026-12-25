@@ -36,3 +36,7 @@ Je Gesamtweg gelten vorläufig 2760 bis 3096 Pulse. Über alle Messungen beider 
 Die 51 Teilfahrten sind durch Haltephasen für Messwertausgabe und Prüfung getrennt. Das Hostskript bestätigt jede der ersten 50 Fahrten einzeln. Für die Antwort nach NEXT gilt eine Sekunde. Timer1 begrenzt das Halten je Übergang unabhängig auf etwa drei Sekunden. Eine laufende Fahrt kann bei USB-Verlust noch bis zum Pulslimit weiterlaufen. Keine automatische Wiederaufnahme nach einem Fehler.
 
 In travel.csv stehen die beiden Richtungen getrennt mit Runde, Rückzug, Suchpulsen, Gesamtweg, Differenz zum Soll und MSCNT. Runden 1 bis 10 mit Runde 11 nach den Zwischenpositionen vergleichen. summary.csv enthält alle Teilfahrten, samples.csv die SG-Fenster und serial.txt das Rohprotokoll. Ein vollständiger Lauf belegt keine winkelgenaue Kalibrierung. Es gibt noch keine Hardwaremessung der 1.0.14 und keine Freigabe für Pumpe oder Wasser.
+
+## Ergebnis am Gerät
+
+Zwei Läufe am 25.12.2026, siehe [Halten115.md](Halten115.md). Der Nutzer bewertete den zweiten Lauf als gut.
