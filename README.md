@@ -1,27 +1,23 @@
-# ReefSweep MINI V5 · SGbench 1.0.14
+# ReefSweep MINI V5 · SGbench 1.0.15
 
-## 1.0.15
+Referenzstand für den trockenen Nockenprüfstand mit D1 mini und TMC2209 R110, 3200 STEP-Pulse pro Umdrehung. Am 25.12.2026 endeten alle 362 Abschnitte erfolgreich. Der sporadische Abbruch aus 1.0.14 trat in diesem Lauf nicht auf. Seine Ursache bleibt offen.
 
-`bash scripts/run115.sh --centered` (COM5, Nocke auf Mittelmarke). Baut, flasht und testet ohne weitere Eingabe, ca. 15 Minuten. Der Motor bleibt in den 50 Zyklen bestromt. Hosttests: `bash scripts/qa115.sh`. Details: [docs/tests/Halten115.md](docs/tests/Halten115.md).
+- [Messwerte, Beobachtungen und Grenzen](docs/tests/Lauf115.md)
+- [Watchdog und beide Versuche mit 1.0.14](docs/tests/Halten115.md)
+- [Laborbuch](docs/README.md) und [Git-Anleitung](docs/Git.md)
 
+## Auswertung ohne Motor
 
-Beide Anschläge mit dauerhaft aktivem Treiber im Testlauf. Zehn Hin- und Rückfahrten, vier Zwischenpositionen, eine Kontrollrunde und eine berechnete Mittelanfahrt. COM5, D1 mini, TMC2209 R110 und 3200 Impulse je Umdrehung. Nur für den trockenen, befestigten Prüfstand mit ungefähr 329° freiem Weg und beiden mechanischen Anschlägen. Die Hostsimulation ist geprüft. Der ESP8266-Build und der Hardwarelauf stehen aus.
+Im Projektordner mit Python 3.9 oder neuer ausführen. Für die vollständigen Hosttests werden zusätzlich Bash, GCC und G++ benötigt.
 
-## Start mit Git Bash
+    python tools/measurements.py
+    python tools/replay115.py
+    bash scripts/qa115.sh
 
-PlatformIO und Python mit pyserial werden benötigt. Monitor schließen und COM5 prüfen. Motorversorgung trennen, Nocke einmal auf die Mittelmarkierung stellen und den Weg in beide Richtungen freihalten. Ohne Pumpe, Wasser oder Zusatzlast arbeiten. Hände und lose Teile fernhalten. Versorgung einschalten und unmittelbar abschaltbar halten. Im Ordner mit platformio.ini ausführen.
+## Optionaler Hardwaretest auf COM5
 
-    bash scripts/run114.sh --centered
+Nur am befestigten, trockenen Prüfstand mit beiden Anschlägen und ohne Pumpe. Monitor schließen, COM5 überprüfen und bei getrennter Motorversorgung die Nocke auf die Mittelmarkierung stellen. Weg frei halten. Versorgung einschalten und unmittelbar abschaltbar halten. PlatformIO und Python mit pyserial werden benötigt.
 
-Der Befehl baut, überschreibt die Firmware auf COM5 und startet selbstständig alle Fahrten. Während des Versuchs bleibt der Motor auch in den Messpausen aktiv. Bei ungewohnter Bewegung, dauerhaftem Druck gegen einen Anschlag oder Erwärmung die Motorversorgung trennen. Strg+C ersetzt keinen Not-Aus. Der Test deaktiviert den Treiber nach der Mittelanfahrt oder bei Abbruch.
+    bash scripts/run115.sh --centered
 
-Die ZIP unter logs/test114_*.zip auch nach Abbruch aufbewahren. Anschlagkontakt links und rechts und sichtbare Endposition separat dokumentieren.
-
-[Messdaten 1.0.13 und Versuchsplan 1.0.14](docs/tests/Beide114.md) · [Laborbuch](docs/README.md) · [GitHub](docs/Git.md)
-
-## Prüfung ohne Motor
-
-    bash scripts/qa114.sh
-    bash scripts/build-flash.sh --build-only
-
-Für die Hosttests werden Bash, GCC, G++, Python 3 und die enthaltenen Messdaten benötigt. Der Zielbuild benötigt PlatformIO. Historische Skripte und Firmware gehören zum jeweiligen früheren Stand.
+Der Befehl überschreibt die Firmware und beginnt automatisch mit der Bewegung. 50 Zyklen mit aktivem Treiber, danach 30 Neuinitialisierungen mit deaktiviertem Ausgang dazwischen. Während des Versuchs anwesend bleiben. Bei ungewöhnlicher Bewegung, anhaltendem Anschlagdruck oder Erwärmung die Motorversorgung abschalten. Strg+C ersetzt keinen Not-Aus. Nach Abschluss schaltet der Test den Treiber ab. Auch bei Abbruch logs/test115_*.zip aufbewahren. Anschlagkontakt, Geräusch und Endposition separat dokumentieren.

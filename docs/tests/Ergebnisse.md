@@ -42,4 +42,4 @@ Quelle zum Treiber: [TMC2209 Datenblatt Rev. 1.09, Kapitel 11](https://www.analo
 
 ## 1.0.14 und 1.0.15
 
-1.0.14: ein Abbruch beim ersten Haltübergang, ein vollständiger Lauf. 1.0.15 ändert den Halte-Watchdog. Siehe [Halten115.md](Halten115.md). Hardwaretest 1.0.15 offen.
+1.0.14: ein Abbruch beim ersten Haltübergang, ein vollständiger Lauf. 1.0.15 ändert den Halte-Watchdog. Siehe [Halten115.md](Halten115.md). [Hardwaretest 1.0.15](Lauf115.md) mit 362 erfolgreichen Abschnitten, Ursache des früheren Abbruchs weiterhin offen.

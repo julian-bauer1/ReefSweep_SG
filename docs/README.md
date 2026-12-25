@@ -1,6 +1,8 @@
 # ReefSweep · Laborbuch
 
 Ziel ist die wiederholbare Referenzierung einer Dreheinheit mit unbekannter Pumpenlast. Bisher liegen Versuche am trockenen Nockenprüfstand vor. Der nächste Schritt ist die Unterscheidung zwischen Reibung, echter Blockade und Anschlag. Eine bereits kalibrierte Position darf bei unplausibler Fahrt nicht stillschweigend übernommen werden.
+- [Hardwarelauf 1.0.15 und Offline-Auswertung](tests/Lauf115.md)
+- [Watchdog und Messungen 1.0.14](tests/Halten115.md)
 
 - [Beide Anschläge, Dauerbestromung und Auswertung 1.0.13](tests/Beide114.md)
 - [Automatischer Rückzugstest 1.0.13 und Befunde aus 1.0.12](tests/Rueckzug113.md)
@@ -14,4 +16,4 @@ Ziel ist die wiederholbare Referenzierung einer Dreheinheit mit unbekannter Pump
 - [Git-Historie und GitHub](Git.md)
 - [Erste Schritte und Flashen](../README.md)
 
-Die Messreihen reichen bis 1.0.13 am trockenen Prüfstand. Für 1.0.14 liegen Hosttests vor. Die Position an der Welle und das Verhalten unter Pumpenlast sind offen.
+Messreihen bis 1.0.15 liegen vor. Wellenwinkel und Verhalten unter Pumpenlast bleiben offen.

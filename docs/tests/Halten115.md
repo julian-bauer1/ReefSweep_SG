@@ -30,6 +30,8 @@ Die Ursachennamen decken `sweep115` und `init115` ab. Die alten Befehle `trial`,
 
 ## Test
 
-`bash scripts/run115.sh --centered`: 50 bestromte Referenzzyklen, danach 30 Kaltstarts mit abgeschaltetem Motor dazwischen. StallGuard unverändert, kein 64-Puls-Abzug.
+`bash scripts/run115.sh --centered`: 50 bestromte Referenzzyklen, danach 30 Treiberinitialisierungen mit abgeschaltetem Motor dazwischen. StallGuard unverändert, kein 64-Puls-Abzug.
 
 Hosttests simulieren den veralteten Interrupt. Sie ersetzen keine Hardwaremessung.
+
+[Ergebnis des Hardwarelaufs](Lauf115.md) vom 25.12.2026.

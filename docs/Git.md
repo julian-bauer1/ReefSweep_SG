@@ -55,3 +55,16 @@ Nach der Durchsicht separat veröffentlichen. Das folgende Skript führt git add
     bash scripts/publish114.sh
 
 Bei einem abgelehnten Push bleiben Commit und Tag lokal. Nach Klärung der Ursache nur den Push wiederholen, falls die Historie weiterhin passt. Keine Tags überschreiben.
+
+## Abschluss 1.0.15
+
+Basis ist main bei b124f3e mit bereits eingespielter Firmware 1.0.15. Nur den Abschluss-Patch im sauberen Repository anwenden. Ein vorhandener Firmware-Tag bleibt erhalten. Der Messdatenstand erhält einen eigenen Tag. Die Befehle zum Veröffentlichen erst nach Prüfung der vorgemerkten Dateien ausführen.
+
+    git apply --check --index --whitespace=nowarn ~/Downloads/SGbench-1.0.15-Messdaten.patch &&
+    git apply --index --whitespace=nowarn ~/Downloads/SGbench-1.0.15-Messdaten.patch &&
+    python tools/measurements.py >/dev/null && python tools/replay115.py &&
+    git diff --cached --stat
+
+    git commit -m "SGbench 1.0.15: Hardwarelauf, Rohdaten und Offline-Auswertung" &&
+    git tag -a v1.0.15-messdaten -m "SGbench 1.0.15 mit Messlauf vom 25.12.2026" &&
+    git push --atomic origin main refs/tags/v1.0.15-messdaten
