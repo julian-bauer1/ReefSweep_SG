@@ -17,3 +17,4 @@ int reef_phase();
 bool reef_drive(ReefBench &b, int delta, unsigned pps, unsigned ma, bool stopAtZero, bool &hit);
 bool reef_split_leg(ReefBench &b,bool powered,bool second,bool &hit);
 bool reef_release_leg(ReefBench &b,bool powered,bool second,unsigned distance,bool &hit);
+bool reef_sweep_leg(ReefBench &b,int delta,bool first,bool seek,unsigned lower,unsigned upper,bool &hit);

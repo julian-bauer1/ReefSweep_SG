@@ -11,7 +11,7 @@ struct TMC2209Stepper{
     unsigned GSTAT(){return 0;}
     int microsteps(){return 16;}
     uint8_t irun(){return 7;}
-    unsigned SG_RESULT(){return pos<=thresholdPos?0:40;}
+    unsigned SG_RESULT(){return (pos<=thresholdPos || pos>=farStop)?0:40;}
     void SGTHRS(unsigned){bytesWritten+=8;}
     void GSTAT(int){} void pdn_disable(bool){} void I_scale_analog(bool){}
     void mstep_reg_select(bool){} void toff(int){} void rms_current(int){}

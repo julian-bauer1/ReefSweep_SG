@@ -275,14 +275,15 @@ bool reef_cal_move(ReefBench &b, const ReefMove &m, bool resume, ReefStop &stop,
 }
 
 // A split has exactly two bounded legs. Only C keeps ENN asserted across the pause.
-enum class Leg { Normal, PauseOff, PauseOn, RestartOff, RestartOn, HoldAtZero };
+enum class Leg { Normal, PauseOff, PauseOn, RestartOff, RestartOn, HoldAtZero, SweepStart, SweepSeek, SweepFree };
 static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
-                    bool stopAtZero, bool &hit, Leg leg){
+                    bool stopAtZero, bool &hit, Leg leg, unsigned lower=1360, unsigned upper=1496){
     hit=false;
     reef_init(&b);
-    const bool retain=leg==Leg::PauseOn;
-    const bool onContact=leg==Leg::HoldAtZero;
-    const bool resume=leg==Leg::RestartOn;
+    const bool retain=leg==Leg::PauseOn || leg==Leg::SweepFree;
+    const bool chain=leg==Leg::SweepSeek || leg==Leg::SweepFree;
+    const bool onContact=leg==Leg::HoldAtZero || leg==Leg::SweepStart || leg==Leg::SweepSeek;
+    const bool resume=leg==Leg::RestartOn || chain;
     const bool restart=resume || leg==Leg::RestartOff;
     if(holding!=resume || (ma!=200 && ma!=250 && ma!=300)) return false;
     const unsigned scale=ma==200?5:ma==250?7:8;
@@ -315,7 +316,7 @@ static bool segment(ReefBench &b, int delta, unsigned pps, unsigned ma,
     }
     // A held reversal is allowed only at a plausible, settled SG stop.
     const bool keep=ok && ((retain && !hit && hold_end(true,true)) ||
-        (onContact && hit && sent>=1360 && sent<=1496 && hold_end(false,true)));
+        (onContact && hit && sent>=lower && sent<=upper && hold_end(false,true)));
     if(!keep) halt();
     b.sent=sent;
     const bool valid=ok && (!(retain || onContact) || keep) && !expired && (hit || sent==b.plan.count)
@@ -346,6 +347,24 @@ bool reef_release_leg(ReefBench &b,bool powered,bool second,unsigned distance,bo
     const bool plausible=second ? (!hit && b.sent==distance)
                                 : (hit && b.sent>=1360 && b.sent<=1496);
     if(!ok || !plausible){halt();return false;}
+    return true;
+}
+
+// No halt/configure between validated legs. Timer1 owns the hold watchdog.
+bool reef_sweep_leg(ReefBench &b,int delta,bool first,bool seek,unsigned lower,unsigned upper,bool &hit){
+    hit=false;
+    const unsigned count=delta<0?unsigned(-delta):unsigned(delta);
+    if((first && !seek) || count<128 || count>3120 ||
+       (seek && (!lower || lower>upper || upper>=count))){halt();return false;}
+    Leg leg=first?Leg::SweepStart:(seek?Leg::SweepSeek:Leg::SweepFree);
+    bool ok=segment(b,delta,1200,250,true,hit,leg,lower,upper);
+    if(!ok || hit!=seek || !holding){halt();return false;}
+    // Verify ENN and STEP while held, including the first accepted move.
+    uint32_t pins=driver.IOIN();
+    if(driver.CRCerror || (pins>>24)!=0x21U || (pins&0x81U) ||
+       bool(pins&0x200U)!=(delta>0) || !holding || abort_pending()){
+        halt();return false;
+    }
     return true;
 }
 

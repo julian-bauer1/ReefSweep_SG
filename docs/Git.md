@@ -41,3 +41,17 @@ Der Patch SGbench-1.0.13.patch basiert auf den Dateien von main bei 5f428a6. Im 
     git status
 
 Der Patch erhält die unveränderten Messdateien inklusive Zeilenenden. Bei Konflikten keine erzwungene Anwendung. Neben den geänderten Dateien auch neue Skripte, Versuchsnotizen und den Messdatenordner v1.0.12 beim Commit berücksichtigen. Keine automatische Veröffentlichung.
+
+## 1.0.14 für ReefSweep_SG
+
+Der Patch basiert auf main bei 7e3990e. Die 36 geänderten Dateien des letzten Updates wurden mit GitHub abgeglichen. In Git Bash die Patchdatei im Elternordner des bestehenden sauberen Repositorys ablegen und einmal anwenden.
+
+    cd /c/ReefSweep/ReefSweep_SG
+    git apply --check --whitespace=nowarn ../SGbench-1.0.14.patch && git apply --whitespace=nowarn ../SGbench-1.0.14.patch
+    git status
+
+Nach der Durchsicht separat veröffentlichen. Das folgende Skript führt git add für die Projektdateien dieses Updates, git commit, git tag -a v1.0.14 und git push --atomic origin main refs/tags/v1.0.14 aus. Es prüft vorher Branch, Ziel, Tags, vorgemerkte Änderungen und die Übereinstimmung von HEAD mit origin/main. Testlogs unter logs/ bleiben lokal. Keine automatische Veröffentlichung beim Firmwaretest.
+
+    bash scripts/publish114.sh
+
+Bei einem abgelehnten Push bleiben Commit und Tag lokal. Nach Klärung der Ursache nur den Push wiederholen, falls die Historie weiterhin passt. Keine Tags überschreiben.

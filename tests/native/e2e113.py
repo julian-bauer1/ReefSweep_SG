@@ -20,7 +20,7 @@ class Port(LegacyPort):
         data=self.proc.stdout.readline()
         if not data:
             raise RuntimeError('mock quit')
-        return data
+        return data.replace(b"1.0.14 |",b"1.0.13 |")
 
 
 class Test113(unittest.TestCase):

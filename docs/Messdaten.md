@@ -1,4 +1,7 @@
 # Datenvertrag
+
+Vier unveränderte Dateien aus der Sitzung von 1.0.13 erhöhen den Index auf 105 Dateien. Reproduktion mit `python3 tools/replay113.py`. Für 1.0.14 liegen noch keine Hardwaredaten vor.
+
 Für 1.0.11 sind zwei abgebrochene Prüfläufe mit jeweils drei Originaldateien unter v1.0.11 enthalten. Mit den 16 weiteren Dateien der vier Sitzungen von 1.0.12 umfasst der Index 101 Dateien. Der fehlgeschlagene COM9-Start zählt als Sitzung ohne Bewegung. Die Auswertung läuft über python3 tools/replay112.py.
 Zusätzlich liegen vier Dateien aus zwei Claude-Sitzungen unter v1.0.9-claude vor. Die separate ursprüngliche v1.0.9 hat weiterhin keine Rohdaten. Auswertung mit python3 tools/replay109.py.
 

@@ -2,6 +2,7 @@
 
 Ziel ist die wiederholbare Referenzierung einer Dreheinheit mit unbekannter Pumpenlast. Bisher liegen Versuche am trockenen Nockenprüfstand vor. Der nächste Schritt ist die Unterscheidung zwischen Reibung, echter Blockade und Anschlag. Eine bereits kalibrierte Position darf bei unplausibler Fahrt nicht stillschweigend übernommen werden.
 
+- [Beide Anschläge, Dauerbestromung und Auswertung 1.0.13](tests/Beide114.md)
 - [Automatischer Rückzugstest 1.0.13 und Befunde aus 1.0.12](tests/Rueckzug113.md)
 - [Vergleich 1.0.12](tests/Vergleich112.md)
 - [Claude-Auswertung und 1.0.11](tests/Claude.md)
@@ -13,4 +14,4 @@ Ziel ist die wiederholbare Referenzierung einer Dreheinheit mit unbekannter Pump
 - [Git-Historie und GitHub](Git.md)
 - [Erste Schritte und Flashen](../README.md)
 
-Stand der Belege: v1.0.8 teilweise getestet. v1.0.9 kompiliert und am Host simuliert. Kein Nachweis an der realen Pumpe. Kein Ersatz für eine unabhängige Positionsmessung.
+Die Messreihen reichen bis 1.0.13 am trockenen Prüfstand. Für 1.0.14 liegen Hosttests vor. Die Position an der Welle und das Verhalten unter Pumpenlast sind offen.

@@ -15,7 +15,7 @@ bool invalid = false, cr = false;
 
 void help(){
     Serial.println(REEF_PROJECT_NAME " " REEF_FIRMWARE_VERSION " | D1 mini | outputs disabled");
-    Serial.println("Dry bench only. Use scripts/run113.sh. No motion without a command.");
+    Serial.println("Dry bench only. Use scripts/run114.sh. No motion without a command.");
 }
 
 void diagnostics() {
@@ -133,7 +133,9 @@ void split(bool powered,unsigned distance=0){
     reef_init(&bench);
     Serial.println("READY");
 }
+#include "sweep114.h"
 void execute(){
+    if(!invalid && bench.checked && !Serial.available() && !strcmp(line,"sweep114")){sweep114();return;}
     int delta=0; unsigned pps=0,ma=0; char extra=0;
     if(!invalid && bench.checked && !Serial.available() &&
        (!strcmp(line,"split B") || !strcmp(line,"split C"))){

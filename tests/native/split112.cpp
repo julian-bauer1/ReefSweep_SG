@@ -15,6 +15,9 @@ static std::string command(std::string s){
 int main(int argc,char **argv){
     setup();
     if(argc>1){
+        if(!strcmp(argv[1],"sweep")){
+            farStop=2920;ackMode=5;
+        }
         char cmd[80];
         while(fgets(cmd,sizeof(cmd),stdin)){
             cmd[strcspn(cmd,"\r\n")]=0;
@@ -26,6 +29,26 @@ int main(int argc,char **argv){
         }
         return 0;
     }
+    for(int test=0;test<7;test++){
+        pos=1460;thresholdPos=0;farStop=2920;steps=0;
+        if(test==4)farStop=2500;
+        if(test==5)farStop=4000;
+        if(test==6)thresholdPos=800;
+        ackMode=test==1?0:test==2?2:test==3?3:4;
+        assert(command("check").find("CHECK OK")==0);
+        enables=disables=ackCount=0;
+        const auto report=command("sweep114");
+        assert(enables==1 && disables==1);
+        if(test==0){
+            assert(report.find("FINISH OK 51")!=std::string::npos && ackCount==50);
+            assert(pos>=1452 && pos<=1468);
+        }else{
+            assert(report.find("FINISH FAIL")!=std::string::npos);
+            if(test<4)assert(steps<1500);
+        }
+    }
+    puts("PASS 114 single continuous enable, center, timeout, abort, hold loss, early and missing stops");
+    farStop=10000;thresholdPos=0;
     for(auto mode:{"release B 128","release C 128"}){
         bool on=mode[8]=='C';
         for(int test=0;test<=7;test++){
